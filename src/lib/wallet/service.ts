@@ -4,6 +4,7 @@
  * inverse, puis on saisit éventuellement l'opération correcte.
  */
 import type { Db } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { MAX_AMOUNT } from "@/lib/money";
 import { isIsoDate } from "@/lib/periods";
 import { logEvent } from "@/lib/auth/core";
@@ -11,12 +12,19 @@ import { groupDirection, summarize, walletBalance, type Direction, type Group, t
 
 export class WalletError extends Error {}
 
-export const DEFAULT_CATEGORIES: { name: string; group: Group; isSystem?: boolean }[] = [
-  { name: "Solde d'ouverture", group: "OUVERTURE", isSystem: true },
+/** Client de base de données, ou client d'une transaction en cours. */
+export type DbClient = Db | Prisma.TransactionClient;
+
+export const REFUND_CODE = "REMBOURSEMENT_CLIENT";
+
+export const DEFAULT_CATEGORIES: { name: string; group: Group; isSystem?: boolean; code?: string; direction?: Direction }[] = [
+  { name: "Solde d'ouverture", group: "OUVERTURE", isSystem: true, code: "OUVERTURE" },
+  // Sortie classée en revenus du business : un remboursement réduit le chiffre encaissé.
+  { name: "Remboursement client", group: "REVENU_PRO", isSystem: true, code: REFUND_CODE, direction: "OUT" },
   { name: "Paiement client", group: "REVENU_PRO" },
   { name: "Vente de gadget", group: "REVENU_PRO" },
   { name: "Commission de mise en relation", group: "REVENU_PRO" },
-  { name: "Salaire", group: "SALAIRE", isSystem: true },
+  { name: "Salaire", group: "SALAIRE", isSystem: true, code: "SALAIRE" },
   { name: "Autre revenu", group: "AUTRE_REVENU" },
   { name: "Internet", group: "DEPENSE_PRO" },
   { name: "Transport", group: "DEPENSE_PRO" },
@@ -41,8 +49,9 @@ export async function seedDefaultCategories(db: Db, userId: string) {
       userId,
       name: c.name,
       group: c.group,
-      direction: groupDirection(c.group),
+      direction: c.direction ?? groupDirection(c.group),
       isSystem: c.isSystem ?? false,
+      code: c.code ?? null,
     })),
     skipDuplicates: true,
   });
@@ -97,7 +106,11 @@ export type TxInput = {
   description?: unknown;
 };
 
-async function validateTx(db: Db, userId: string, input: TxInput) {
+/**
+ * Valide une opération. La catégorie « Remboursement client » n'est utilisable que depuis une commande
+ * (allowRefund), pour que chaque remboursement reste rattaché à son client.
+ */
+export async function validateTx(db: DbClient, userId: string, input: TxInput, opts: { allowRefund?: boolean } = {}) {
   if (input.amount === null || !Number.isSafeInteger(input.amount) || input.amount <= 0 || input.amount > MAX_AMOUNT) {
     throw new WalletError("Montant invalide : saisissez un nombre entier de FCFA supérieur à 0.");
   }
@@ -106,19 +119,21 @@ async function validateTx(db: Db, userId: string, input: TxInput) {
   const cat = await db.category.findFirst({ where: { id: input.categoryId, userId } });
   if (!cat || !cat.active) throw new WalletError("Catégorie introuvable ou désactivée.");
   if (cat.group === "OUVERTURE") throw new WalletError("Utilisez les paramètres pour le solde d'ouverture.");
+  if (cat.code === REFUND_CODE && !opts.allowRefund) {
+    throw new WalletError("Un remboursement s'enregistre depuis la commande concernée.");
+  }
   if (cat.direction !== input.direction) throw new WalletError("Cette catégorie ne correspond pas au type d'opération.");
   const description = typeof input.description === "string" ? input.description.trim().slice(0, 300) : "";
   return { direction: input.direction, amount: input.amount, date: toDbDate(input.date), categoryId: cat.id, description };
 }
 
-export async function addTransaction(db: Db, userId: string, input: TxInput) {
+export async function addTransaction(db: DbClient, userId: string, input: TxInput) {
   const data = await validateTx(db, userId, input);
   return db.transaction.create({ data: { ...data, userId, kind: "NORMAL" } });
 }
 
-type TxClient = Parameters<Parameters<Db["$transaction"]>[0]>[0];
-
-async function reverseInside(tx: TxClient, userId: string, txId: string) {
+/** L'annulation garde les rattachements (commande, charge) : les montants liés se compensent. */
+async function reverseInside(tx: DbClient, userId: string, txId: string) {
   const original = await tx.transaction.findFirst({ where: { id: txId, userId }, include: { reversedBy: true } });
   if (!original) throw new WalletError("Opération introuvable.");
   if (original.kind === "REVERSAL") throw new WalletError("Une annulation ne peut pas être annulée.");
@@ -133,6 +148,8 @@ async function reverseInside(tx: TxClient, userId: string, txId: string) {
       description: `Annulation : ${original.description}`.slice(0, 300),
       kind: "REVERSAL",
       reversesId: original.id,
+      orderId: original.orderId,
+      orderChargeId: original.orderChargeId,
     },
   });
 }
@@ -157,10 +174,20 @@ export async function correctTransaction(
   const original = await db.transaction.findFirst({ where: { id: txId, userId } });
   if (!original) throw new WalletError("Opération introuvable.");
   if (original.kind !== "NORMAL") throw new WalletError("Seule une opération normale peut être corrigée.");
-  const data = await validateTx(db, userId, { ...input, direction: original.direction });
+  const linked = Boolean(original.orderId || original.orderChargeId);
+  const data = await validateTx(db, userId, { ...input, direction: original.direction }, { allowRefund: linked });
   const created = await db.$transaction(async (tx) => {
     await reverseInside(tx, userId, txId);
-    return tx.transaction.create({ data: { ...data, userId, kind: "NORMAL", replacesId: txId } });
+    return tx.transaction.create({
+      data: {
+        ...data,
+        userId,
+        kind: "NORMAL",
+        replacesId: txId,
+        orderId: original.orderId,
+        orderChargeId: original.orderChargeId,
+      },
+    });
   });
   await logEvent(db, "TRANSACTION_CORRECTED", {
     userId,
@@ -189,7 +216,7 @@ export async function setOpeningBalance(db: Db, userId: string, amount: number |
     throw new WalletError("Montant invalide : saisissez un nombre entier de FCFA (0 accepté).");
   }
   if (!isIsoDate(date)) throw new WalletError("Date invalide.");
-  const cat = await db.category.findFirst({ where: { userId, group: "OUVERTURE" } });
+  const cat = await db.category.findFirst({ where: { userId, code: "OUVERTURE" } });
   if (!cat) throw new WalletError("Catégorie système manquante.");
   const previous = await getOpening(db, userId);
   await db.$transaction(async (tx) => {
@@ -242,6 +269,8 @@ export async function listTransactions(
       ...(filter.categoryId ? { categoryId: filter.categoryId } : {}),
     },
     include: {
+      order: { select: { id: true, title: true } },
+      orderCharge: { select: { order: { select: { id: true, title: true } } } },
       category: { select: { name: true, group: true } },
       reversedBy: { select: { id: true, createdAt: true } },
       replacedBy: { select: { id: true } },

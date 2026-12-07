@@ -3,26 +3,38 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const LINKS = [
-  { href: "/", label: "Tableau de bord", short: "Accueil", icon: "◧" },
-  { href: "/operations", label: "Opérations", short: "Opérations", icon: "⇅" },
-  { href: "/categories", label: "Catégories", short: "Catégories", icon: "▤" },
-  { href: "/parametres", label: "Paramètres", short: "Réglages", icon: "⚙" },
+const TOP_LINKS = [
+  { href: "/", label: "Tableau de bord" },
+  { href: "/commandes", label: "Commandes" },
+  { href: "/clients", label: "Clients" },
+  { href: "/operations", label: "Opérations" },
+  { href: "/catalogue", label: "Catalogue" },
+  { href: "/categories", label: "Catégories" },
+  { href: "/parametres", label: "Paramètres" },
+];
+
+const BOTTOM_LINKS = [
+  { href: "/", label: "Accueil", icon: "◧" },
+  { href: "/commandes", label: "Commandes", icon: "☰" },
+  { href: "/clients", label: "Clients", icon: "☺" },
+  { href: "/operations", label: "Opérations", icon: "⇅" },
+  { href: "/menu", label: "Plus", icon: "⋯", also: ["/catalogue", "/categories", "/parametres"] },
 ];
 
 export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
   const pathname = usePathname();
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string, also: string[] = []) =>
+    href === "/" ? pathname === "/" : [href, ...also].some((h) => pathname.startsWith(h));
 
   if (variant === "top") {
     return (
       <ul className="flex gap-1">
-        {LINKS.map((l) => (
+        {TOP_LINKS.map((l) => (
           <li key={l.href}>
             <Link
               href={l.href}
               aria-current={isActive(l.href) ? "page" : undefined}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${
+              className={`rounded-lg px-2.5 py-2 text-sm font-medium ${
                 isActive(l.href) ? "bg-brand/10 text-brand" : "text-muted hover:text-ink"
               }`}
             >
@@ -35,16 +47,16 @@ export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
   }
 
   return (
-    <ul className="grid grid-cols-4">
-      {LINKS.map((l) => (
+    <ul className="grid grid-cols-5">
+      {BOTTOM_LINKS.map((l) => (
         <li key={l.href}>
           <Link
             href={l.href}
-            aria-current={isActive(l.href) ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 py-2 text-xs ${isActive(l.href) ? "text-brand" : "text-muted"}`}
+            aria-current={isActive(l.href, l.also) ? "page" : undefined}
+            className={`flex flex-col items-center gap-0.5 py-2 text-xs ${isActive(l.href, l.also) ? "text-brand" : "text-muted"}`}
           >
             <span aria-hidden className="text-lg leading-none">{l.icon}</span>
-            {l.short}
+            {l.label}
           </Link>
         </li>
       ))}

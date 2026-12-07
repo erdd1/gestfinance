@@ -9,7 +9,7 @@ export default async function NewOperationPage({ searchParams }: { searchParams:
   const { userId } = await requireUser();
   const direction = firstParam((await searchParams).type) === "sortie" ? "OUT" : "IN";
   const categories = await prisma.category.findMany({
-    where: { userId, direction, active: true, NOT: { group: "OUVERTURE" } },
+    where: { userId, direction, active: true, OR: [{ code: null }, { code: { notIn: ["OUVERTURE", "REMBOURSEMENT_CLIENT"] } }] },
     orderBy: [{ group: "asc" }, { name: "asc" }],
   });
 

@@ -7,7 +7,7 @@ export { prisma };
 
 export async function resetDb() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Transaction", "Category", "SecurityEvent", "Session", "BackupCode", "User" RESTART IDENTITY CASCADE',
+    'TRUNCATE "OrderEvent", "OrderCharge", "OrderStep", "Transaction", "Order", "CatalogItem", "Client", "Category", "SecurityEvent", "Session", "BackupCode", "User" RESTART IDENTITY CASCADE',
   );
 }
 

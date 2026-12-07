@@ -1,11 +1,13 @@
-# Gestion Perso — Lot 1 : Socle
+# Gestion Perso
 
 Application web personnelle de gestion du business et des finances (FCFA).
-Lot 1 : connexion sécurisée (mot de passe + Google Authenticator + codes de secours),
-solde d'ouverture, Wallet (entrées / sorties / annulations / corrections), catégories,
-tableau de bord par période, journal de sécurité.
 
-Conception technique : [docs/conception-lot1.md](docs/conception-lot1.md).
+- **Lot 1 — Socle** : connexion sécurisée (mot de passe + Google Authenticator + codes de secours),
+  solde d'ouverture, Wallet (entrées / sorties / annulations / corrections), catégories,
+  tableau de bord par période, journal de sécurité. → [docs/conception-lot1.md](docs/conception-lot1.md)
+- **Lot 2 — Activité** : clients (CRM), catalogue, commandes (prestations, ventes directes, commissions),
+  étapes et progression, charges prévues/réelles, acomptes et remboursements, créances, retards,
+  rentabilité par commande et par activité. → [docs/conception-lot2.md](docs/conception-lot2.md)
 
 ## Démarrer en local
 
@@ -41,8 +43,14 @@ critères de recette du lot 1, annulations, corrections, sécurité des sessions
 2. Sur Vercel, importer le projet et définir les variables d'environnement :
    - `DATABASE_URL` : URL Neon
    - `SETUP_TOKEN` : une longue valeur aléatoire, exigée pour créer le compte propriétaire
-3. Appliquer les migrations : `DATABASE_URL=<url neon> npm run db:deploy`.
+3. Appliquer les migrations : `DATABASE_URL=<url neon> npm run db:deploy`
+   (à refaire après chaque mise à jour qui ajoute une migration).
 4. Ouvrir le site, créer le compte avec le jeton, scanner le QR code, noter les codes de secours.
+
+## Développement
+
+Ne pas lancer `npm run build` pendant que `npm run dev` tourne : les deux partagent le dossier `.next`,
+ce qui provoque une boucle de rechargement. En cas de souci : arrêter le serveur, supprimer `.next`, relancer.
 
 ## Règles clés
 
@@ -50,3 +58,5 @@ critères de recette du lot 1, annulations, corrections, sécurité des sessions
   (annulation + nouvelle opération liée). Tout est journalisé.
 - Le solde est toujours recalculé : solde d'ouverture + entrées − sorties.
 - Le solde d'ouverture n'est pas un revenu ; le salaire n'entre pas dans le résultat du business.
+- Les montants encaissés et dépensés d'une commande sont calculés à partir des opérations Wallet
+  rattachées : pas de double comptage, et une annulation dans le Wallet se répercute sur la commande.

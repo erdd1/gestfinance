@@ -48,8 +48,9 @@ export function walletBalance(txs: Pick<TxLike, "direction" | "amount">[]): numb
 export type GroupTotals = Record<Group, number>;
 
 /**
- * Total par groupe. Une annulation compte en négatif dans le groupe de l'opération annulée
- * (elle porte la même catégorie), pour que « saisie puis annulation » donne 0.
+ * Total par groupe. Une opération compte en positif si son sens est le sens naturel du groupe,
+ * en négatif sinon : une annulation (sens inverse, même catégorie) ramène le total à 0, et un
+ * remboursement client (sortie classée en revenus du business) réduit les revenus du business.
  */
 export function totalsByGroup(txs: TxLike[]): GroupTotals {
   const totals: GroupTotals = {
@@ -61,7 +62,7 @@ export function totalsByGroup(txs: TxLike[]): GroupTotals {
     RETRAIT_PERSO: 0,
     AUTRE_SORTIE: 0,
   };
-  for (const t of txs) totals[t.group] += t.kind === "REVERSAL" ? -t.amount : t.amount;
+  for (const t of txs) totals[t.group] += t.direction === groupDirection(t.group) ? t.amount : -t.amount;
   return totals;
 }
 

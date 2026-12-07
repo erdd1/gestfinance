@@ -20,6 +20,8 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
       category: true,
       reversedBy: true,
       reverses: { select: { id: true } },
+      order: { select: { id: true, title: true } },
+      orderCharge: { select: { label: true, order: { select: { id: true, title: true } } } },
       replaces: { select: { id: true } },
       replacedBy: { select: { id: true } },
     },
@@ -27,12 +29,16 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
   if (!tx) notFound();
 
   const editable = tx.kind === "NORMAL" && !tx.reversedBy;
-  const categories = editable
-    ? await prisma.category.findMany({
-        where: { userId, direction: tx.direction, active: true, NOT: { group: "OUVERTURE" } },
-        orderBy: [{ group: "asc" }, { name: "asc" }],
-      })
-    : [];
+  // Une opération rattachée à une commande garde sa catégorie : seuls montant, date et note se corrigent.
+  const linked = Boolean(tx.orderId || tx.orderChargeId);
+  const categories = !editable
+    ? []
+    : linked
+      ? [tx.category]
+      : await prisma.category.findMany({
+          where: { userId, direction: tx.direction, active: true, OR: [{ code: null }, { code: { notIn: ["OUVERTURE", "REMBOURSEMENT_CLIENT"] } }] },
+          orderBy: [{ group: "asc" }, { name: "asc" }],
+        });
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
@@ -61,6 +67,14 @@ export default async function OperationPage({ params }: { params: Promise<{ id: 
           <dd>{dateTime.format(tx.createdAt)}</dd>
         </dl>
 
+        {(tx.order || tx.orderCharge) && (
+          <p className="rounded-lg bg-surface px-3 py-2 text-sm" data-testid="tx-order-link">
+            {tx.order ? "Rattachée à la commande " : `Charge « ${tx.orderCharge!.label} » de la commande `}
+            <Link href={`/commandes/${(tx.order ?? tx.orderCharge!.order).id}`} className="text-brand underline">
+              {(tx.order ?? tx.orderCharge!.order).title}
+            </Link>
+          </p>
+        )}
         {tx.reversedBy && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-warn" data-testid="tx-reversed">
             Opération annulée le {dateTime.format(tx.reversedBy.createdAt)}.{" "}

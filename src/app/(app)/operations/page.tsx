@@ -75,6 +75,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
                     <p className="truncate text-xs text-muted">
                       {formatDateFr(fromDbDate(t.date))}
                       {t.description && ` · ${t.description}`}
+                      {(t.order || t.orderCharge) && ` · commande « ${(t.order ?? t.orderCharge!.order).title} »`}
                     </p>
                   </div>
                   <span className={`tabular shrink-0 font-semibold ${t.direction === "IN" ? "text-pos" : "text-neg"}`}>

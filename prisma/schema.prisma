@@ -22,6 +22,9 @@ model User {
   securityEvents SecurityEvent[]
   categories     Category[]
   transactions   Transaction[]
+  clients        Client[]
+  catalogItems   CatalogItem[]
+  orders         Order[]
 }
 
 model BackupCode {
@@ -103,12 +106,16 @@ model Category {
   direction    Direction
   group        CategoryGroup
   isSystem     Boolean       @default(false)
+  /// Identifiant stable des catégories système (OUVERTURE, SALAIRE, REMBOURSEMENT_CLIENT).
+  code         String?
   active       Boolean       @default(true)
   createdAt    DateTime      @default(now())
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  charges      OrderCharge[]
 
   @@unique([userId, direction, name])
+  @@unique([userId, code])
 }
 
 enum TransactionKind {
@@ -132,6 +139,10 @@ model Transaction {
   reversesId  String?         @unique
   /// Pour une correction : l'opération remplacée.
   replacesId  String?
+  /// Paiement client (entrée) ou remboursement (sortie) rattaché à une commande.
+  orderId       String?
+  /// Dépense rattachée à une ligne de charge d'une commande (évite le double comptage).
+  orderChargeId String?
   createdAt   DateTime        @default(now())
 
   user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -140,6 +151,163 @@ model Transaction {
   reversedBy Transaction?  @relation("Reversal")
   replaces   Transaction?  @relation("Replacement", fields: [replacesId], references: [id])
   replacedBy Transaction[] @relation("Replacement")
+  order       Order?        @relation(fields: [orderId], references: [id])
+  orderCharge OrderCharge?  @relation(fields: [orderChargeId], references: [id])
 
   @@index([userId, date])
+  @@index([orderId])
+  @@index([orderChargeId])
+}
+
+// ======================= Lot 2 : clients, catalogue, commandes =======================
+
+enum ClientKind {
+  PARTICULIER
+  ENTREPRISE
+}
+
+enum ClientStatus {
+  PROSPECT
+  CLIENT
+  INACTIF
+}
+
+model Client {
+  id               String       @id @default(cuid())
+  userId           String
+  name             String
+  kind             ClientKind   @default(PARTICULIER)
+  phone            String       @default("")
+  whatsapp         String       @default("")
+  email            String       @default("")
+  address          String       @default("")
+  firstContactDate DateTime?    @db.Date
+  source           String       @default("")
+  status           ClientStatus @default(PROSPECT)
+  preferences      String       @default("")
+  notes            String       @default("")
+  archived         Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders           Order[]
+
+  @@index([userId, name])
+}
+
+/// Activité du business : sert au filtrage et à la rentabilité par activité.
+enum Activity {
+  DEV_WEB
+  DEV_MOBILE
+  MARKETING
+  VENTE_PRODUIT
+  COMMISSION
+  AUTRE
+}
+
+model CatalogItem {
+  id               String   @id @default(cuid())
+  userId           String
+  name             String
+  description      String   @default("")
+  activity         Activity
+  indicativePrice  Int?
+  estimatedCost    Int?
+  /// Modèle d'étapes réutilisable : un titre par élément.
+  stepTemplate     String[] @default([])
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders           Order[]
+
+  @@unique([userId, name])
+}
+
+enum OrderStatus {
+  DEVIS
+  EN_ATTENTE
+  EN_COURS
+  EN_PAUSE
+  TERMINEE
+  ANNULEE
+}
+
+/// Commande : prestation, vente directe ou commission de mise en relation.
+model Order {
+  id             String       @id @default(cuid())
+  userId         String
+  clientId       String
+  catalogItemId  String?
+  activity       Activity
+  title          String
+  description    String       @default("")
+  orderDate      DateTime     @db.Date
+  /// Montant convenu (FCFA). Pour une commission : la commission attendue.
+  agreedPrice    Int
+  dueDate        DateTime?    @db.Date
+  paymentDueDate DateTime?    @db.Date
+  status         OrderStatus  @default(EN_ATTENTE)
+  deliveredAt    DateTime?    @db.Date
+  notes          String       @default("")
+  createdAt      DateTime     @default(now())
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client         Client       @relation(fields: [clientId], references: [id])
+  catalogItem    CatalogItem? @relation(fields: [catalogItemId], references: [id])
+  steps          OrderStep[]
+  charges        OrderCharge[]
+  transactions   Transaction[]
+  events         OrderEvent[]
+
+  @@index([userId, status])
+  @@index([clientId])
+}
+
+enum StepStatus {
+  A_FAIRE
+  EN_COURS
+  TERMINEE
+  BLOQUEE
+}
+
+model OrderStep {
+  id          String     @id @default(cuid())
+  orderId     String
+  position    Int
+  title       String
+  description String     @default("")
+  startDate   DateTime?  @db.Date
+  dueDate     DateTime?  @db.Date
+  status      StepStatus @default(A_FAIRE)
+  notes       String     @default("")
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, position])
+}
+
+/// Ligne de la checklist des charges d'une commande. Le réel = somme des sorties Wallet rattachées.
+model OrderCharge {
+  id            String        @id @default(cuid())
+  orderId       String
+  label         String
+  categoryId    String
+  plannedAmount Int           @default(0)
+  comment       String        @default("")
+  /// Charge imprévue, ajoutée hors budget initial.
+  unplanned     Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  category      Category      @relation(fields: [categoryId], references: [id])
+  transactions  Transaction[]
+
+  @@index([orderId])
+}
+
+/// Historique d'une commande : création, changements de prix, délais, statut, étapes, paiements.
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  detail    String
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
 }

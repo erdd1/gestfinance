@@ -7,7 +7,7 @@ import { CreateCategoryForm, RenameCategory } from "./forms";
 export default async function CategoriesPage() {
   const { userId } = await requireUser();
   const categories = await prisma.category.findMany({
-    where: { userId, NOT: { group: "OUVERTURE" } },
+    where: { userId, OR: [{ code: null }, { code: { not: "OUVERTURE" } }] },
     include: { _count: { select: { transactions: true } } },
     orderBy: { name: "asc" },
   });
