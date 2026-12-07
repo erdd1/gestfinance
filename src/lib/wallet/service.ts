@@ -8,6 +8,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { MAX_AMOUNT } from "@/lib/money";
 import { isIsoDate } from "@/lib/periods";
 import { logEvent } from "@/lib/auth/core";
+import { reverseEnvelopeEffects, withdrawForExpense } from "@/lib/envelopes/effects";
 import { groupDirection, summarize, walletBalance, type Direction, type Group, type PeriodSummary } from "./calc";
 
 export class WalletError extends Error {}
@@ -138,6 +139,8 @@ async function reverseInside(tx: DbClient, userId: string, txId: string) {
   if (!original) throw new WalletError("Opération introuvable.");
   if (original.kind === "REVERSAL") throw new WalletError("Une annulation ne peut pas être annulée.");
   if (original.reversedBy) throw new WalletError("Cette opération est déjà annulée.");
+  // Les enveloppes suivent : l'argent prélevé y revient, la répartition déclenchée est retirée.
+  await reverseEnvelopeEffects(tx, original.id);
   return tx.transaction.create({
     data: {
       userId,
@@ -176,9 +179,12 @@ export async function correctTransaction(
   if (original.kind !== "NORMAL") throw new WalletError("Seule une opération normale peut être corrigée.");
   const linked = Boolean(original.orderId || original.orderChargeId);
   const data = await validateTx(db, userId, { ...input, direction: original.direction }, { allowRefund: linked });
+  const withdrawals = await db.envelopeMovement.findMany({
+    where: { transactionId: txId, kind: "PRELEVEMENT", reversedBy: null },
+  });
   const created = await db.$transaction(async (tx) => {
     await reverseInside(tx, userId, txId);
-    return tx.transaction.create({
+    const fresh = await tx.transaction.create({
       data: {
         ...data,
         userId,
@@ -188,6 +194,18 @@ export async function correctTransaction(
         orderChargeId: original.orderChargeId,
       },
     });
+    // Une dépense payée depuis une enveloppe y reste prélevée, au nouveau montant.
+    for (const w of withdrawals) {
+      await withdrawForExpense(tx, userId, {
+        envelopeId: w.envelopeId,
+        transactionId: fresh.id,
+        amount: fresh.amount,
+        date: fresh.date,
+        description: w.description,
+        orderId: w.orderId,
+      });
+    }
+    return fresh;
   });
   await logEvent(db, "TRANSACTION_CORRECTED", {
     userId,

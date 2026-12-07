@@ -9,12 +9,21 @@ import { GROUP_LABELS, type Group } from "@/lib/wallet/calc";
 import { PeriodFilter } from "@/components/period-filter";
 import { activityBreakdown, listOrders, receivables } from "@/lib/orders/service";
 import { ACTIVITY_LABELS } from "@/lib/orders/calc";
+import { budgetReport, getAllocationOverview, listGoals, pendingReceipts } from "@/lib/envelopes/service";
+import { ProgressBar } from "@/components/badges";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { userId } = await requireUser();
   const { period, refDate } = periodFromParams(await searchParams);
   const prev = previousPeriod(period);
 
+  const [overview, pending, goals, budgets] = await Promise.all([
+    getAllocationOverview(prisma, userId),
+    pendingReceipts(prisma, userId),
+    listGoals(prisma, userId),
+    budgetReport(prisma, userId),
+  ]);
+  const budgetAlerts = budgets.filter((b) => b.level !== "OK");
   const [balance, opening, current, previous, orders, activities] = await Promise.all([
     getBalance(prisma, userId),
     getOpening(prisma, userId),
@@ -55,6 +64,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <p className="mt-1 text-xs text-muted">Revenus du business − dépenses pro, vision trésorerie, avant impôts.</p>
         </div>
       </section>
+
+      {overview.envelopes.length > 0 && (
+        <section className="grid gap-3 sm:grid-cols-3" aria-label="Affectation" data-testid="dashboard-allocation">
+          <Link href="/enveloppes" className="card hover:border-brand">
+            <p className="text-sm text-muted">Affecté aux enveloppes</p>
+            <p className="tabular mt-1 text-2xl font-semibold">{formatFCFA(overview.allocated)}</p>
+            <p className="mt-1 text-xs text-muted">réservé / engagé, inclus dans le solde Wallet</p>
+          </Link>
+          <Link href="/enveloppes" className="card hover:border-brand">
+            <p className="text-sm text-muted">Argent libre (non affecté)</p>
+            <p className={`tabular mt-1 text-2xl font-semibold ${overview.free < 0 ? "text-neg" : "text-pos"}`}>{formatFCFA(overview.free)}</p>
+            <p className="mt-1 text-xs text-muted">solde Wallet − enveloppes</p>
+          </Link>
+          <Link href="/repartition" className={`card hover:border-brand ${pending.length ? "border-amber-300 bg-amber-50" : ""}`}>
+            <p className="text-sm text-muted">Encaissements à répartir</p>
+            <p className="tabular mt-1 text-2xl font-semibold">{pending.length}</p>
+            <p className="mt-1 text-xs text-muted">{pending.length ? `${formatFCFA(pending.reduce((s, t) => s + t.amount, 0))} en attente de répartition` : "tout est réparti"}</p>
+          </Link>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Link href="/operations/nouvelle?type=entree" className="btn-primary flex-1 sm:flex-none">+ Entrée</Link>
@@ -118,6 +147,40 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p className="text-xs text-muted">Comparaison : {prev.label}</p>
       </section>
 
+      {(goals.length > 0 || budgets.length > 0) && (
+        <section className="grid gap-3 md:grid-cols-2">
+          {goals.length > 0 && (
+            <Link href="/objectifs" className="card hover:border-brand" data-testid="dashboard-goals">
+              <h2 className="mb-2 font-semibold">Épargne et objectifs</h2>
+              <ul className="space-y-2">
+                {goals.slice(0, 4).map((g) => (
+                  <li key={g.id} className="text-sm">
+                    <div className="flex justify-between gap-2"><span>{g.name}</span><span className="tabular text-muted">{formatFCFA(g.saved)} / {formatFCFA(g.target)}</span></div>
+                    <ProgressBar value={g.percent} />
+                  </li>
+                ))}
+              </ul>
+            </Link>
+          )}
+          {budgets.length > 0 && (
+            <Link href="/budgets" className="card hover:border-brand" data-testid="dashboard-budgets">
+              <h2 className="mb-2 font-semibold">Budgets du mois</h2>
+              {budgetAlerts.length === 0 ? (
+                <p className="text-sm text-pos">Tous les budgets sont sous leur seuil d&apos;alerte.</p>
+              ) : (
+                <ul className="space-y-1 text-sm">
+                  {budgetAlerts.map((b) => (
+                    <li key={b.id} className={b.level === "DEPASSE" ? "text-neg" : "text-warn"}>
+                      {b.name} : {b.level === "DEPASSE" ? `dépassé de ${formatFCFA(b.overrun)}` : `${b.percent} % consommé`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Link>
+          )}
+        </section>
+      )}
+
       <section className="card" data-testid="activity-breakdown">
         <h2 className="mb-1 font-semibold">Par activité</h2>
         <p className="mb-3 text-xs text-muted">Vision trésorerie sur la période : revenus encaissés − charges directes payées des commandes.</p>
@@ -147,7 +210,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         )}
       </section>
 
-      <p className="text-xs text-muted">Enveloppes, objectifs et alertes apparaîtront ici avec les lots 3 et 4.</p>
+      <p className="text-xs text-muted">Alertes, relances et bilan mensuel arriveront avec le lot 4.</p>
     </div>
   );
 }

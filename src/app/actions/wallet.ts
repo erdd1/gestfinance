@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { clientIp, requireUser } from "@/lib/auth/session";
 import { logEvent, replaceBackupCodes, verifySecondFactor } from "@/lib/auth/core";
+import { withdrawForExpense } from "@/lib/envelopes/effects";
 import { parseAmount } from "@/lib/money";
 import {
   WalletError,
@@ -55,13 +56,20 @@ export async function setOpeningAction(_prev: FormState, fd: FormData): Promise<
 export async function addTransactionAction(_prev: FormState, fd: FormData): Promise<FormState> {
   const { userId } = await requireUser();
   const direction = field(fd, "direction") === "OUT" ? "OUT" : "IN";
+  const envelopeId = direction === "OUT" ? field(fd, "envelopeId") : "";
+  // Saisie et prélèvement éventuel sur une enveloppe : enregistrés ensemble, ou pas du tout.
   const result = await run(() =>
-    addTransaction(prisma, userId, {
-      direction,
-      amount: parseAmount(field(fd, "amount")),
-      date: field(fd, "date"),
-      categoryId: field(fd, "categoryId"),
-      description: field(fd, "description"),
+    prisma.$transaction(async (tx) => {
+      const t = await addTransaction(tx, userId, {
+        direction,
+        amount: parseAmount(field(fd, "amount")),
+        date: field(fd, "date"),
+        categoryId: field(fd, "categoryId"),
+        description: field(fd, "description"),
+      });
+      if (envelopeId) {
+        await withdrawForExpense(tx, userId, { envelopeId, transactionId: t.id, amount: t.amount, date: t.date, description: t.description || "Dépense" });
+      }
     }),
   );
   if (result?.error) return result;

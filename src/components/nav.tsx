@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const TOP_LINKS = [
+const TOP_LINKS: { href: string; label: string; also?: string[] }[] = [
   { href: "/", label: "Tableau de bord" },
   { href: "/commandes", label: "Commandes" },
   { href: "/clients", label: "Clients" },
   { href: "/operations", label: "Opérations" },
-  { href: "/catalogue", label: "Catalogue" },
-  { href: "/categories", label: "Catégories" },
-  { href: "/parametres", label: "Paramètres" },
+  { href: "/enveloppes", label: "Enveloppes", also: ["/repartition"] },
+  { href: "/budgets", label: "Budgets" },
+  { href: "/objectifs", label: "Objectifs" },
+  { href: "/menu", label: "Plus", also: ["/catalogue", "/categories", "/parametres"] },
 ];
 
 const BOTTOM_LINKS = [
   { href: "/", label: "Accueil", icon: "◧" },
   { href: "/commandes", label: "Commandes", icon: "☰" },
-  { href: "/clients", label: "Clients", icon: "☺" },
   { href: "/operations", label: "Opérations", icon: "⇅" },
-  { href: "/menu", label: "Plus", icon: "⋯", also: ["/catalogue", "/categories", "/parametres"] },
+  { href: "/enveloppes", label: "Enveloppes", icon: "✉", also: ["/repartition"] },
+  { href: "/menu", label: "Plus", icon: "⋯", also: ["/clients", "/budgets", "/objectifs", "/catalogue", "/categories", "/parametres"] },
 ];
 
 export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
@@ -33,9 +34,9 @@ export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
           <li key={l.href}>
             <Link
               href={l.href}
-              aria-current={isActive(l.href) ? "page" : undefined}
-              className={`rounded-lg px-2.5 py-2 text-sm font-medium ${
-                isActive(l.href) ? "bg-brand/10 text-brand" : "text-muted hover:text-ink"
+              aria-current={isActive(l.href, l.also) ? "page" : undefined}
+              className={`rounded-lg px-2 py-2 text-sm font-medium ${
+                isActive(l.href, l.also) ? "bg-brand/10 text-brand" : "text-muted hover:text-ink"
               }`}
             >
               {l.label}

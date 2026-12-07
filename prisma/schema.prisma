@@ -25,6 +25,11 @@ model User {
   clients        Client[]
   catalogItems   CatalogItem[]
   orders         Order[]
+  envelopes      Envelope[]
+  allocationProfiles AllocationProfile[]
+  allocations    Allocation[]
+  goals          Goal[]
+  budgets        Budget[]
 }
 
 model BackupCode {
@@ -113,6 +118,7 @@ model Category {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   charges      OrderCharge[]
+  budgets      BudgetCategory[]
 
   @@unique([userId, direction, name])
   @@unique([userId, code])
@@ -153,6 +159,8 @@ model Transaction {
   replacedBy Transaction[] @relation("Replacement")
   order       Order?        @relation(fields: [orderId], references: [id])
   orderCharge OrderCharge?  @relation(fields: [orderChargeId], references: [id])
+  envelopeMovements EnvelopeMovement[]
+  allocations       Allocation[]
 
   @@index([userId, date])
   @@index([orderId])
@@ -256,6 +264,7 @@ model Order {
   charges        OrderCharge[]
   transactions   Transaction[]
   events         OrderEvent[]
+  envelopeMovements EnvelopeMovement[]
 
   @@index([userId, status])
   @@index([clientId])
@@ -310,4 +319,191 @@ model OrderEvent {
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId, createdAt])
+}
+
+// ======================= Lot 3 : enveloppes, répartition, objectifs, budgets =======================
+
+enum EnvelopeKind {
+  FONCTIONNEMENT
+  ENGAGEMENTS
+  SECURITE
+  EPARGNE
+  REMUNERATION
+  REINVESTISSEMENT
+  IMPREVUS
+  AUTRE
+}
+
+/// Enveloppe virtuelle : affectation interne d'une partie du Wallet. Ce n'est pas un compte en plus.
+model Envelope {
+  id             String             @id @default(cuid())
+  userId         String
+  name           String
+  kind           EnvelopeKind
+  description    String             @default("")
+  position       Int                @default(0)
+  /// Seuil sous lequel une alerte « réserve en baisse » sera émise (lot 4).
+  alertThreshold Int?
+  active         Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movements      EnvelopeMovement[]
+  rules          AllocationRule[]
+  goals          Goal[]
+
+  @@unique([userId, name])
+}
+
+enum MovementKind {
+  /// Répartition d'un encaissement (assistant).
+  REPARTITION
+  /// Affectation manuelle d'argent libre.
+  AFFECTATION
+  /// Retour d'argent vers le libre (désaffectation).
+  LIBERATION
+  /// Dépense payée depuis l'enveloppe.
+  PRELEVEMENT
+  TRANSFERT
+  /// Mouvement inverse (annulation d'une répartition ou d'une dépense).
+  ANNULATION
+}
+
+/// Mouvement d'enveloppe : montant signé (+ affectation, − prélèvement). Jamais modifié ni supprimé.
+model EnvelopeMovement {
+  id            String       @id @default(cuid())
+  envelopeId    String
+  amount        Int
+  kind          MovementKind
+  date          DateTime     @db.Date
+  description   String       @default("")
+  /// Dépense Wallet ou encaissement à l'origine du mouvement.
+  transactionId String?
+  allocationId  String?
+  /// Réserve pour les charges d'une commande (enveloppe « charges / engagements »).
+  orderId       String?
+  goalId        String?
+  /// Mouvement annulé par celui-ci.
+  reversesId    String?      @unique
+  createdAt     DateTime     @default(now())
+  envelope      Envelope     @relation(fields: [envelopeId], references: [id])
+  transaction   Transaction? @relation(fields: [transactionId], references: [id])
+  allocation    Allocation?  @relation(fields: [allocationId], references: [id])
+  order         Order?       @relation(fields: [orderId], references: [id])
+  goal          Goal?        @relation(fields: [goalId], references: [id])
+  reverses      EnvelopeMovement?  @relation("MovementReversal", fields: [reversesId], references: [id])
+  reversedBy    EnvelopeMovement?  @relation("MovementReversal")
+
+  @@index([envelopeId, date])
+  @@index([transactionId])
+  @@index([orderId])
+  @@index([goalId])
+}
+
+enum RuleMode {
+  PERCENT
+  FIXED
+}
+
+/// Profil de répartition : règles appliquées dans l'ordre de priorité.
+model AllocationProfile {
+  id        String           @id @default(cuid())
+  userId    String
+  name      String
+  isDefault Boolean          @default(false)
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rules     AllocationRule[]
+
+  @@unique([userId, name])
+}
+
+model AllocationRule {
+  id         String            @id @default(cuid())
+  profileId  String
+  envelopeId String
+  mode       RuleMode          @default(PERCENT)
+  /// Pourcentage (0–100) ou montant fixe en FCFA.
+  value      Int
+  position   Int
+  profile    AllocationProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  envelope   Envelope          @relation(fields: [envelopeId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, envelopeId])
+}
+
+enum AllocationStatus {
+  APPLIQUEE
+  REFUSEE
+  ANNULEE
+}
+
+/// Une répartition validée (ou refusée) d'une somme encaissée.
+model Allocation {
+  id                  String             @id @default(cuid())
+  userId              String
+  profileName         String             @default("")
+  sourceTransactionId String?
+  baseAmount          Int
+  reservedForCharges  Int                @default(0)
+  date                DateTime           @db.Date
+  status              AllocationStatus
+  note                String             @default("")
+  createdAt           DateTime           @default(now())
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceTransaction   Transaction?       @relation(fields: [sourceTransactionId], references: [id])
+  movements           EnvelopeMovement[]
+
+  @@index([userId, createdAt])
+  @@index([sourceTransactionId])
+}
+
+/// Objectif financier : l'argent mis de côté = mouvements de son enveloppe rattachés à l'objectif.
+model Goal {
+  id         String             @id @default(cuid())
+  userId     String
+  name       String
+  target     Int
+  targetDate DateTime?          @db.Date
+  priority   Int                @default(2)
+  envelopeId String
+  achieved   Boolean            @default(false)
+  archived   Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  envelope   Envelope           @relation(fields: [envelopeId], references: [id])
+  movements  EnvelopeMovement[]
+}
+
+enum BudgetScope {
+  PRO
+  PERSO
+}
+
+/// Budget mensuel (ou sur une période libre) pour une ou plusieurs catégories de sortie.
+model Budget {
+  id             String           @id @default(cuid())
+  userId         String
+  name           String
+  scope          BudgetScope
+  amount         Int
+  /// Mensuel si startDate/endDate sont vides ; sinon période fixe.
+  startDate      DateTime?        @db.Date
+  endDate        DateTime?        @db.Date
+  alertPercent   Int              @default(80)
+  /// Report du reste non consommé du mois précédent (budgets mensuels).
+  carryOver      Boolean          @default(false)
+  active         Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categories     BudgetCategory[]
+}
+
+model BudgetCategory {
+  budgetId   String
+  categoryId String
+  budget     Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  @@id([budgetId, categoryId])
 }

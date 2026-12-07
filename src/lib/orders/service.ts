@@ -5,6 +5,7 @@
  */
 import type { Db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
+import { engagementsEnvelope, withdrawForExpense } from "@/lib/envelopes/effects";
 import { MAX_AMOUNT, formatFCFA } from "@/lib/money";
 import { isIsoDate, todayIso } from "@/lib/periods";
 import {
@@ -466,7 +467,24 @@ export async function payCharge(
     description: text(input.description, 300) || charge.label,
   });
   const tx = await db.transaction.create({ data: { ...data, userId, kind: "NORMAL", orderChargeId: chargeId } });
-  await event(db, charge.orderId, `Dépense payée : ${charge.label}, ${formatFCFA(tx.amount)}`);
+  // La dépense est d'abord payée avec l'argent réservé pour cette commande (enveloppe « charges / engagements »).
+  const eng = await engagementsEnvelope(db, userId);
+  const fromReserve = eng
+    ? await withdrawForExpense(db, userId, {
+        envelopeId: eng.id,
+        transactionId: tx.id,
+        amount: tx.amount,
+        date: tx.date,
+        description: `Charge payée : ${charge.label}`,
+        orderId: charge.orderId,
+        maxFromOrderReserve: true,
+      })
+    : 0;
+  await event(
+    db,
+    charge.orderId,
+    `Dépense payée : ${charge.label}, ${formatFCFA(tx.amount)}${fromReserve ? ` (dont ${formatFCFA(fromReserve)} pris sur la réserve)` : ""}`,
+  );
   return tx;
 }
 

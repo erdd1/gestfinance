@@ -8,6 +8,9 @@ Application web personnelle de gestion du business et des finances (FCFA).
 - **Lot 2 — Activité** : clients (CRM), catalogue, commandes (prestations, ventes directes, commissions),
   étapes et progression, charges prévues/réelles, acomptes et remboursements, créances, retards,
   rentabilité par commande et par activité. → [docs/conception-lot2.md](docs/conception-lot2.md)
+- **Lot 3 — Trésorerie avancée** : enveloppes virtuelles (argent affecté / libre), assistant de répartition
+  des encaissements avec réserve pour charges, profils de répartition, objectifs d'épargne, budgets pro et
+  perso avec seuils. → [docs/conception-lot3.md](docs/conception-lot3.md)
 
 ## Démarrer en local
 

@@ -13,10 +13,12 @@ export function TransactionForm({
   categories,
   today,
   correction,
+  envelopes = [],
 }: {
   direction: "IN" | "OUT";
   categories: Cat[];
   today: string;
+  envelopes?: { id: string; name: string; balance: number }[];
   /** Si fourni : formulaire de correction d'une opération existante. */
   correction?: { id: string; amount: number; date: string; categoryId: string; description: string };
 }) {
@@ -66,6 +68,18 @@ export function TransactionForm({
         <label className="label" htmlFor="description">Description / motif <span className="font-normal text-muted">(facultatif)</span></label>
         <input id="description" name="description" maxLength={300} defaultValue={correction?.description} className="field" />
       </div>
+      {!correction && direction === "OUT" && envelopes.length > 0 && (
+        <div>
+          <label className="label" htmlFor="envelopeId">Payer depuis l&apos;enveloppe <span className="font-normal text-muted">(facultatif)</span></label>
+          <select id="envelopeId" name="envelopeId" defaultValue="" className="field">
+            <option value="">Argent libre (aucune enveloppe)</option>
+            {envelopes.map((e) => (
+              <option key={e.id} value={e.id}>{e.name} — {e.balance.toLocaleString("fr-FR")} FCFA</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted">L&apos;enveloppe est prélevée au plus de son solde ; le reste éventuel vient de l&apos;argent libre.</p>
+        </div>
+      )}
       <FormMessage state={state} />
       <SubmitButton>{correction ? "Enregistrer la correction" : direction === "IN" ? "Enregistrer l'entrée" : "Enregistrer la sortie"}</SubmitButton>
     </ActionForm>

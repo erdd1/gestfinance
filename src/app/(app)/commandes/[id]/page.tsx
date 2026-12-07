@@ -6,6 +6,7 @@ import { formatFCFA } from "@/lib/money";
 import { formatDateFr, todayIso } from "@/lib/periods";
 import { fromDbDate } from "@/lib/wallet/service";
 import { getOrder } from "@/lib/orders/service";
+import { orderReserve, pendingReceipts } from "@/lib/envelopes/service";
 import { ACTIVITY_LABELS, STEP_STATUS_LABELS, lineOverBudget } from "@/lib/orders/calc";
 import { deleteStepAction, moveStepAction } from "@/app/actions/orders";
 import { AlertBadge, Badge, OrderStatusBadge, PaymentBadge, ProgressBar } from "@/components/badges";
@@ -36,7 +37,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = await getOrder(prisma, userId, id, today);
   if (!order) notFound();
 
-  const categories = await prisma.category.findMany({ where: { userId, active: true, code: null }, orderBy: { name: "asc" } });
+  const [categories, reserve, pending] = await Promise.all([
+    prisma.category.findMany({ where: { userId, active: true, code: null }, orderBy: { name: "asc" } }),
+    orderReserve(prisma, order.id),
+    pendingReceipts(prisma, userId),
+  ]);
+  const toAllocate = pending.filter((t) => t.orderId === order.id);
   const revenueCats = categories.filter((c) => c.group === "REVENU_PRO" && c.direction === "IN").map((c) => ({ id: c.id, name: c.name }));
   const expenseCats = categories.filter((c) => c.direction === "OUT").map((c) => ({ id: c.id, name: c.name }));
   const defaultRevenue = revenueCats.find((c) => c.name === (DEFAULT_REVENUE[order.activity] ?? "Paiement client"))?.id ?? revenueCats[0]?.id ?? "";
@@ -111,6 +117,16 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               ))}
             </ul>
           )}
+          {toAllocate.length > 0 && (
+            <div className="rounded-lg bg-amber-50 p-3 text-sm" data-testid="order-to-allocate">
+              {toAllocate.map((t) => (
+                <p key={t.id}>
+                  Paiement de {formatFCFA(t.amount)} non réparti.{" "}
+                  <Link href={`/repartition?tx=${t.id}`} className="font-semibold text-warn underline">Répartir entre les enveloppes →</Link>
+                </p>
+              ))}
+            </div>
+          )}
           {order.status !== "ANNULEE" && (
             <div className="border-t border-line pt-3">
               <h3 className="mb-2 text-sm font-medium">Enregistrer un paiement (acompte, solde…)</h3>
@@ -131,6 +147,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
             <dt>Charges prévues</dt><dd className="tabular text-right">{formatFCFA(order.charges.planned)}</dd>
             <dt>Charges réellement payées</dt><dd className="tabular text-right">{formatFCFA(order.charges.actual)}</dd>
+            <dt className="text-muted">Réservé pour les charges (enveloppe)</dt><dd className="tabular text-right text-muted" data-testid="order-reserve">{formatFCFA(reserve)}</dd>
             <dt>Écart</dt>
             <dd className={`tabular text-right ${order.charges.overBudget ? "text-neg" : "text-pos"}`}>
               {signed(order.charges.variance)}{order.charges.variancePct !== null && ` (${order.charges.variancePct > 0 ? "+" : ""}${order.charges.variancePct} %)`}

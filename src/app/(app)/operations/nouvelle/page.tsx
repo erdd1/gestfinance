@@ -4,10 +4,12 @@ import { requireUser } from "@/lib/auth/session";
 import { todayIso } from "@/lib/periods";
 import { firstParam, type SearchParams } from "@/lib/period-params";
 import { TransactionForm } from "../tx-form";
+import { listEnvelopes } from "@/lib/envelopes/service";
 
 export default async function NewOperationPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { userId } = await requireUser();
   const direction = firstParam((await searchParams).type) === "sortie" ? "OUT" : "IN";
+  const envelopes = direction === "OUT" ? (await listEnvelopes(prisma, userId)).filter((e) => e.balance > 0) : [];
   const categories = await prisma.category.findMany({
     where: { userId, direction, active: true, OR: [{ code: null }, { code: { notIn: ["OUVERTURE", "REMBOURSEMENT_CLIENT"] } }] },
     orderBy: [{ group: "asc" }, { name: "asc" }],
@@ -31,6 +33,7 @@ export default async function NewOperationPage({ searchParams }: { searchParams:
         <TransactionForm
           direction={direction}
           today={todayIso()}
+          envelopes={envelopes.map((e) => ({ id: e.id, name: e.name, balance: e.balance }))}
           categories={categories.map((c) => ({ id: c.id, name: c.name, group: c.group }))}
         />
       </div>

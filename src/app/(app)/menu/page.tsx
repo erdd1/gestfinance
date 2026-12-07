@@ -2,6 +2,10 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 
 const ITEMS = [
+  { href: "/clients", label: "Clients", hint: "Fiches clients, historique, créances" },
+  { href: "/budgets", label: "Budgets", hint: "Plafonds de dépenses par catégorie, alertes de seuil" },
+  { href: "/objectifs", label: "Objectifs", hint: "Épargne et projets, progression" },
+  { href: "/repartition", label: "Assistant de répartition", hint: "Répartir les encaissements entre les enveloppes" },
   { href: "/catalogue", label: "Catalogue", hint: "Prestations et produits, prix indicatifs, modèles d'étapes" },
   { href: "/categories", label: "Catégories", hint: "Catégories d'entrées et de sorties" },
   { href: "/parametres", label: "Paramètres", hint: "Solde d'ouverture, sécurité, journal" },
