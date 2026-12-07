@@ -1,0 +1,66 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { loginPasswordAction, loginSecondFactorAction, logoutAction } from "@/app/actions/auth";
+import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
+
+export function PasswordForm() {
+  const [state, action, pending] = useActionState(loginPasswordAction, undefined);
+  return (
+    <ActionForm action={action} pending={pending} className="space-y-4">
+      <div>
+        <label className="label" htmlFor="email">Adresse e-mail</label>
+        <input id="email" name="email" type="email" autoComplete="username" required className="field" />
+      </div>
+      <div>
+        <label className="label" htmlFor="password">Mot de passe</label>
+        <input id="password" name="password" type="password" autoComplete="current-password" required className="field" />
+      </div>
+      <FormMessage state={state} />
+      <SubmitButton pendingText="Vérification…">Se connecter</SubmitButton>
+    </ActionForm>
+  );
+}
+
+export function SecondFactorForm() {
+  const [state, action, pending] = useActionState(loginSecondFactorAction, undefined);
+  const [backup, setBackup] = useState(false);
+  return (
+    <div className="space-y-4">
+      <ActionForm action={action} pending={pending} className="space-y-4">
+        {backup ? (
+          <div>
+            <label className="label" htmlFor="code">Code de secours</label>
+            <input id="code" name="code" autoComplete="off" placeholder="XXXX-XXXX" required className="field text-center font-mono text-lg uppercase" />
+            <p className="mt-1 text-xs text-muted">Chaque code de secours ne fonctionne qu&apos;une seule fois.</p>
+          </div>
+        ) : (
+          <div>
+            <label className="label" htmlFor="code">Code Google Authenticator</label>
+            <input
+              id="code"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]{6,7}"
+              maxLength={7}
+              required
+              autoFocus
+              className="field text-center text-xl tracking-[0.4em]"
+            />
+          </div>
+        )}
+        <FormMessage state={state} />
+        <SubmitButton pendingText="Vérification…">Valider</SubmitButton>
+      </ActionForm>
+      <div className="flex items-center justify-between text-sm">
+        <button type="button" className="text-brand underline" onClick={() => setBackup(!backup)}>
+          {backup ? "Utiliser le code de l'application" : "Utiliser un code de secours"}
+        </button>
+        <form action={logoutAction}>
+          <button type="submit" className="text-muted underline">Annuler</button>
+        </form>
+      </div>
+    </div>
+  );
+}

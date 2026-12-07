@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestion Perso — Lot 1 : Socle
 
-## Getting Started
+Application web personnelle de gestion du business et des finances (FCFA).
+Lot 1 : connexion sécurisée (mot de passe + Google Authenticator + codes de secours),
+solde d'ouverture, Wallet (entrées / sorties / annulations / corrections), catégories,
+tableau de bord par période, journal de sécurité.
 
-First, run the development server:
+Conception technique : [docs/conception-lot1.md](docs/conception-lot1.md).
+
+## Démarrer en local
+
+Prérequis : Node.js 20+ et Docker.
 
 ```bash
+docker run -d --name gestion-pg -e POSTGRES_USER=gestion -e POSTGRES_PASSWORD=gestion_dev_local -e POSTGRES_DB=gestion -p 5433:5432 postgres:17-alpine
+docker exec gestion-pg psql -U gestion -c "CREATE DATABASE gestion_test;"
+cp .env.example .env
+npm install
+npm run db:migrate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Puis ouvrir http://localhost:3000 : la première visite lance la configuration du compte.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test
+```
 
-## Learn More
+Tests unitaires des règles de calcul (montants, périodes, TOTP selon les vecteurs officiels RFC 6238,
+solde et totaux) et tests d'intégration sur une vraie base PostgreSQL (`gestion_test`, vidée à chaque test) :
+critères de recette du lot 1, annulations, corrections, sécurité des sessions, blocage des tentatives.
 
-To learn more about Next.js, take a look at the following resources:
+`npx tsx scripts/dev-totp.mts` affiche le code Google Authenticator du compte de la base **locale**
+(outil de test, refuse toute base distante).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Mise en production (Vercel + Neon)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Créer un projet sur Neon (offre gratuite) et copier l'URL de connexion (`?sslmode=require`).
+2. Sur Vercel, importer le projet et définir les variables d'environnement :
+   - `DATABASE_URL` : URL Neon
+   - `SETUP_TOKEN` : une longue valeur aléatoire, exigée pour créer le compte propriétaire
+3. Appliquer les migrations : `DATABASE_URL=<url neon> npm run db:deploy`.
+4. Ouvrir le site, créer le compte avec le jeton, scanner le QR code, noter les codes de secours.
 
-## Deploy on Vercel
+## Règles clés
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Une opération n'est jamais modifiée ni supprimée : on l'annule (opération inverse) ou on la corrige
+  (annulation + nouvelle opération liée). Tout est journalisé.
+- Le solde est toujours recalculé : solde d'ouverture + entrées − sorties.
+- Le solde d'ouverture n'est pas un revenu ; le salaire n'entre pas dans le résultat du business.

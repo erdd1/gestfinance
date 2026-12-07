@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  passwordHash       String
+  totpSecret         String
+  totpEnabled        Boolean  @default(false)
+  totpLastStep       Int      @default(0)
+  sessionIdleMinutes Int      @default(30)
+  createdAt          DateTime @default(now())
+
+  backupCodes    BackupCode[]
+  sessions       Session[]
+  securityEvents SecurityEvent[]
+  categories     Category[]
+  transactions   Transaction[]
+}
+
+model BackupCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  userId      String
+  tokenHash   String   @unique
+  mfaVerified Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  expiresAt   DateTime
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum SecurityEventType {
+  SETUP_STARTED
+  SETUP_COMPLETED
+  LOGIN_PASSWORD_OK
+  LOGIN_FAILED
+  LOGIN_BLOCKED
+  MFA_OK
+  MFA_FAILED
+  BACKUP_CODE_USED
+  BACKUP_CODES_REGENERATED
+  LOGOUT
+  OPENING_BALANCE_SET
+  TRANSACTION_REVERSED
+  TRANSACTION_CORRECTED
+  SETTINGS_CHANGED
+}
+
+model SecurityEvent {
+  id        String            @id @default(cuid())
+  userId    String?
+  type      SecurityEventType
+  email     String?
+  ip        String?
+  detail    String?
+  createdAt DateTime          @default(now())
+  user      User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+}
+
+enum Direction {
+  IN
+  OUT
+}
+
+/// Groupe comptable d'une catégorie : détermine dans quel total elle apparaît.
+enum CategoryGroup {
+  OUVERTURE
+  REVENU_PRO
+  SALAIRE
+  AUTRE_REVENU
+  DEPENSE_PRO
+  RETRAIT_PERSO
+  AUTRE_SORTIE
+}
+
+model Category {
+  id           String        @id @default(cuid())
+  userId       String
+  name         String
+  direction    Direction
+  group        CategoryGroup
+  isSystem     Boolean       @default(false)
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([userId, direction, name])
+}
+
+enum TransactionKind {
+  OPENING
+  NORMAL
+  REVERSAL
+}
+
+/// Opération du Wallet. Jamais modifiée ni supprimée : on l'annule par une opération inverse.
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  direction   Direction
+  /// Montant en FCFA entiers, toujours > 0.
+  amount      Int
+  date        DateTime        @db.Date
+  categoryId  String
+  description String          @default("")
+  kind        TransactionKind @default(NORMAL)
+  /// Pour une ANNULATION : l'opération annulée.
+  reversesId  String?         @unique
+  /// Pour une correction : l'opération remplacée.
+  replacesId  String?
+  createdAt   DateTime        @default(now())
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category      @relation(fields: [categoryId], references: [id])
+  reverses   Transaction?  @relation("Reversal", fields: [reversesId], references: [id])
+  reversedBy Transaction?  @relation("Reversal")
+  replaces   Transaction?  @relation("Replacement", fields: [replacesId], references: [id])
+  replacedBy Transaction[] @relation("Replacement")
+
+  @@index([userId, date])
+}

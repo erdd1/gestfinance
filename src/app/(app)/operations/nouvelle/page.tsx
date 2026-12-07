@@ -1,0 +1,39 @@
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { requireUser } from "@/lib/auth/session";
+import { todayIso } from "@/lib/periods";
+import { firstParam, type SearchParams } from "@/lib/period-params";
+import { TransactionForm } from "../tx-form";
+
+export default async function NewOperationPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { userId } = await requireUser();
+  const direction = firstParam((await searchParams).type) === "sortie" ? "OUT" : "IN";
+  const categories = await prisma.category.findMany({
+    where: { userId, direction, active: true, NOT: { group: "OUVERTURE" } },
+    orderBy: [{ group: "asc" }, { name: "asc" }],
+  });
+
+  return (
+    <div className="mx-auto max-w-lg space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">{direction === "IN" ? "Nouvelle entrée" : "Nouvelle sortie"}</h1>
+        <Link href={`/operations/nouvelle?type=${direction === "IN" ? "sortie" : "entree"}`} className="text-sm text-brand underline">
+          Plutôt une {direction === "IN" ? "sortie" : "entrée"} ?
+        </Link>
+      </div>
+      {direction === "OUT" && (
+        <p className="text-sm text-muted">
+          Distinguez bien une <strong>dépense professionnelle</strong> (liée à l&apos;activité) d&apos;une{" "}
+          <strong>dépense personnelle</strong> (retrait pour vos besoins).
+        </p>
+      )}
+      <div className="card">
+        <TransactionForm
+          direction={direction}
+          today={todayIso()}
+          categories={categories.map((c) => ({ id: c.id, name: c.name, group: c.group }))}
+        />
+      </div>
+    </div>
+  );
+}
