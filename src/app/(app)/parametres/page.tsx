@@ -4,6 +4,9 @@ import { formatFCFA } from "@/lib/money";
 import { formatDateFr } from "@/lib/periods";
 import { getOpening } from "@/lib/wallet/service";
 import { BackupCodesForm, IdleForm, OpeningForm } from "./forms";
+import { PushSettings } from "@/components/push-settings";
+import { FollowUpDaysForm } from "@/components/follow-up-days-form";
+import { pushConfig } from "@/lib/pilotage/alerts";
 
 const EVENT_LABELS: Record<string, string> = {
   SETUP_STARTED: "Création du compte",
@@ -27,7 +30,7 @@ const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyl
 export default async function ParametresPage() {
   const { userId, email } = await requireUser();
   const [user, opening, remaining, events] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionIdleMinutes: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionIdleMinutes: true, followUpDays: true, _count: { select: { pushSubscriptions: true } } } }),
     getOpening(prisma, userId),
     prisma.backupCode.count({ where: { userId, usedAt: null } }),
     prisma.securityEvent.findMany({
@@ -48,6 +51,19 @@ export default async function ParametresPage() {
           {opening && <> au {formatDateFr(opening.date)}</>}. Toute modification est tracée dans le journal ci-dessous.
         </p>
         <OpeningForm amount={opening?.amount ?? 0} date={opening?.date ?? ""} />
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">Notifications</h2>
+        <PushSettings publicKey={pushConfig()?.publicKey ?? null} devices={user._count.pushSubscriptions} />
+      </section>
+
+      <section className="card space-y-3">
+        <h2 className="font-semibold">Suivi client</h2>
+        <FollowUpDaysForm
+          days={user.followUpDays}
+          hint="Programmées automatiquement quand une prestation ou une vente passe à « livrée ». Modifiable par prestation dans le catalogue."
+        />
       </section>
 
       <section className="card space-y-3">

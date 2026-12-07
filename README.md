@@ -11,6 +11,9 @@ Application web personnelle de gestion du business et des finances (FCFA).
 - **Lot 3 — Trésorerie avancée** : enveloppes virtuelles (argent affecté / libre), assistant de répartition
   des encaissements avec réserve pour charges, profils de répartition, objectifs d'épargne, budgets pro et
   perso avec seuils. → [docs/conception-lot3.md](docs/conception-lot3.md)
+- **Lot 4 — Pilotage** : relances clients programmées à la livraison, retours clients et actions
+  d'amélioration, alertes et notifications (in-app + push), bilan mensuel, indicateur de santé,
+  application installable sur téléphone. → [docs/conception-lot4.md](docs/conception-lot4.md)
 
 ## Démarrer en local
 
@@ -46,9 +49,16 @@ critères de recette du lot 1, annulations, corrections, sécurité des sessions
 2. Sur Vercel, importer le projet et définir les variables d'environnement :
    - `DATABASE_URL` : URL Neon
    - `SETUP_TOKEN` : une longue valeur aléatoire, exigée pour créer le compte propriétaire
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` : clés des notifications push
+     (générer une paire : `node -e "import('web-push').then(w=>console.log(w.generateVAPIDKeys()))"`,
+     `VAPID_SUBJECT` = `mailto:` suivi de votre adresse)
+   - `CRON_SECRET` : une longue valeur aléatoire ; Vercel l'utilise pour appeler la tâche quotidienne
+     déclarée dans `vercel.json` (8 h au Cameroun : bilan du mois, alertes, notifications push)
 3. Appliquer les migrations : `DATABASE_URL=<url neon> npm run db:deploy`
    (à refaire après chaque mise à jour qui ajoute une migration).
 4. Ouvrir le site, créer le compte avec le jeton, scanner le QR code, noter les codes de secours.
+5. Sur le téléphone : ouvrir le site, l'ajouter à l'écran d'accueil (sur iPhone : Partager → « Sur
+   l'écran d'accueil »), l'ouvrir depuis l'icône, puis Paramètres → « Activer les notifications ».
 
 ## Développement
 

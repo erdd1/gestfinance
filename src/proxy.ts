@@ -5,7 +5,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * La vraie vérification (session valide, second facteur, inactivité) est faite côté serveur
  * par requireUser() dans chaque page et chaque action.
  */
-const PUBLIC_PATHS = ["/connexion", "/configuration"];
+// /api/cron est protégée par son propre secret ; sw.js, le manifeste et les icônes sont publics (PWA).
+const PUBLIC_PATHS = ["/connexion", "/configuration", "/api/cron", "/sw.js", "/manifest.webmanifest", "/icons"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

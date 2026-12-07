@@ -10,13 +10,25 @@ import { ACTIVITY_LABELS } from "@/lib/orders/calc";
 import { archiveClientAction } from "@/app/actions/orders";
 import { AlertBadge, OrderStatusBadge, PaymentBadge, ProgressBar } from "@/components/badges";
 import { ClientForm } from "../client-form";
+import { todayIso } from "@/lib/periods";
+import { clientContactSummary, listFollowUps } from "@/lib/pilotage/followups";
+import { listFeedback } from "@/lib/pilotage/feedback";
+import { FollowUpItem, NewFollowUpForm } from "@/components/followups";
+import { FeedbackForm, FeedbackItem } from "@/components/feedback";
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { userId } = await requireUser();
   const { id } = await params;
   const client = await prisma.client.findFirst({ where: { id, userId } });
   if (!client) notFound();
-  const orders = await listOrders(prisma, userId, { clientId: id });
+  const today = todayIso();
+  const [orders, contact, followUps, feedbacks] = await Promise.all([
+    listOrders(prisma, userId, { clientId: id }),
+    clientContactSummary(prisma, userId, id),
+    listFollowUps(prisma, userId, { clientId: id }, today),
+    listFeedback(prisma, userId, { clientId: id }),
+  ]);
+  const openFollowUps = followUps.filter((f) => f.status === "A_FAIRE");
   const totals = clientTotals(orders);
   const rawDigits = (client.whatsapp || client.phone).replace(/\D/g, "");
   // Numéro camerounais saisi sans indicatif (9 chiffres) : WhatsApp exige le format international.
@@ -53,6 +65,17 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         </div>
       </section>
 
+      <section className="card text-sm" data-testid="client-contact">
+        <p>
+          <span className="text-muted">Dernier contact : </span>
+          {contact.lastContact ? `${formatDateFr(contact.lastContact.date)}${contact.lastContact.channel ? ` (${contact.lastContact.channel})` : ""} — ${contact.lastContact.result}` : "—"}
+        </p>
+        <p>
+          <span className="text-muted">Prochaine relance : </span>
+          {contact.nextFollowUp ? `${formatDateFr(contact.nextFollowUp.date)} — ${contact.nextFollowUp.objective}` : "aucune"}
+        </p>
+      </section>
+
       <section className="card">
         <h2 className="mb-2 font-semibold">Historique des commandes</h2>
         {orders.length === 0 ? (
@@ -78,6 +101,29 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </ul>
         )}
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card">
+          <h2 className="font-semibold">Relances à faire</h2>
+          {openFollowUps.length === 0 ? <p className="text-sm text-muted">Aucune relance prévue.</p> : (
+            <ul className="divide-y divide-line">{openFollowUps.map((f) => <FollowUpItem key={f.id} f={f} today={today} showClient={false} />)}</ul>
+          )}
+          <details className="mt-2 border-t border-line pt-2">
+            <summary className="cursor-pointer text-sm font-medium">+ Programmer une relance</summary>
+            <div className="mt-2"><NewFollowUpForm clientId={client.id} today={today} /></div>
+          </details>
+        </section>
+        <section className="card" id="retours">
+          <h2 className="font-semibold">Retours et satisfaction</h2>
+          {feedbacks.length === 0 ? <p className="text-sm text-muted">Aucun retour enregistré.</p> : (
+            <ul className="divide-y divide-line">{feedbacks.map((f) => <FeedbackItem key={f.id} f={f} today={today} showClient={false} />)}</ul>
+          )}
+          <details className="mt-2 border-t border-line pt-2">
+            <summary className="cursor-pointer text-sm font-medium">+ Enregistrer un retour</summary>
+            <div className="mt-2"><FeedbackForm clientId={client.id} orders={orders.map((o) => ({ id: o.id, title: o.title }))} today={today} /></div>
+          </details>
+        </section>
+      </div>
 
       {(client.preferences || client.notes) && (
         <section className="card space-y-2 text-sm">

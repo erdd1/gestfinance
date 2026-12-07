@@ -5,6 +5,7 @@ import { ACTIVITY_LABELS } from "@/lib/orders/calc";
 import { toggleCatalogItemAction } from "@/app/actions/orders";
 import { Badge } from "@/components/badges";
 import { CatalogForm } from "./catalog-form";
+import { FollowUpDaysForm } from "@/components/follow-up-days-form";
 
 export default async function CataloguePage() {
   const { userId } = await requireUser();
@@ -44,6 +45,7 @@ export default async function CataloguePage() {
                   {" · "}Coût estimé : <span className="tabular">{item.estimatedCost !== null ? formatFCFA(item.estimatedCost) : "—"}</span>
                   {" · "}{item._count.orders} commande(s)
                 </p>
+                {item.followUpDays.length > 0 && <p className="mt-1 text-xs text-muted">Relances : {item.followUpDays.map((d) => `J+${d}`).join(", ")}</p>}
                 {item.stepTemplate.length > 0 && (
                   <p className="mt-1 text-xs text-muted">Étapes : {item.stepTemplate.join(" → ")}</p>
                 )}
@@ -57,6 +59,9 @@ export default async function CataloguePage() {
             <details className="mt-2">
               <summary className="cursor-pointer text-sm text-brand">Modifier</summary>
               <div className="mt-3">
+                <div className="mb-3">
+                  <FollowUpDaysForm days={item.followUpDays} catalogItemId={item.id} hint="Vide : calendrier par défaut des paramètres." />
+                </div>
                 <CatalogForm
                   item={{
                     id: item.id,

@@ -6,6 +6,7 @@
 import type { Db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { engagementsEnvelope, withdrawForExpense } from "@/lib/envelopes/effects";
+import { scheduleFollowUpsForOrder } from "@/lib/pilotage/followups";
 import { MAX_AMOUNT, formatFCFA } from "@/lib/money";
 import { isIsoDate, todayIso } from "@/lib/periods";
 import {
@@ -280,6 +281,8 @@ export async function createOrder(db: DbClient, userId: string, input: OrderInpu
     await db.client.updateMany({ where: { id: input.clientId, status: "PROSPECT" }, data: { status: "CLIENT" } });
   }
   await event(db, order.id, `Commande créée : ${formatFCFA(order.agreedPrice)}, statut « ${ORDER_STATUS_LABELS[status]} »`);
+  // Livrée dès la création (vente directe) : le calendrier de suivi client démarre.
+  if (status === "TERMINEE") await scheduleFollowUpsForOrder(db, userId, order.id);
   return order;
 }
 
@@ -312,6 +315,8 @@ export async function updateOrder(db: Db, userId: string, id: string, input: Omi
   if (data.title !== before.title) changes.push(`Intitulé : « ${before.title} » → « ${data.title} »`);
   const updated = await db.order.update({ where: { id }, data });
   if (changes.length) await event(db, id, changes.join(" · "));
+  // Clôture de la prestation : déclenche le calendrier de suivi client.
+  if (status === "TERMINEE" && before.status !== "TERMINEE") await scheduleFollowUpsForOrder(db, userId, id);
   return updated;
 }
 

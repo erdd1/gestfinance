@@ -7,6 +7,10 @@ import { formatDateFr, todayIso } from "@/lib/periods";
 import { fromDbDate } from "@/lib/wallet/service";
 import { getOrder } from "@/lib/orders/service";
 import { orderReserve, pendingReceipts } from "@/lib/envelopes/service";
+import { listFollowUps } from "@/lib/pilotage/followups";
+import { listFeedback } from "@/lib/pilotage/feedback";
+import { FollowUpItem, NewFollowUpForm } from "@/components/followups";
+import { FeedbackForm, FeedbackItem } from "@/components/feedback";
 import { ACTIVITY_LABELS, STEP_STATUS_LABELS, lineOverBudget } from "@/lib/orders/calc";
 import { deleteStepAction, moveStepAction } from "@/app/actions/orders";
 import { AlertBadge, Badge, OrderStatusBadge, PaymentBadge, ProgressBar } from "@/components/badges";
@@ -37,10 +41,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = await getOrder(prisma, userId, id, today);
   if (!order) notFound();
 
-  const [categories, reserve, pending] = await Promise.all([
+  const [categories, reserve, pending, followUps, feedbacks] = await Promise.all([
     prisma.category.findMany({ where: { userId, active: true, code: null }, orderBy: { name: "asc" } }),
     orderReserve(prisma, order.id),
     pendingReceipts(prisma, userId),
+    listFollowUps(prisma, userId, { orderId: order.id }, today),
+    listFeedback(prisma, userId, { orderId: order.id }),
   ]);
   const toAllocate = pending.filter((t) => t.orderId === order.id);
   const revenueCats = categories.filter((c) => c.group === "REVENU_PRO" && c.direction === "IN").map((c) => ({ id: c.id, name: c.name }));
@@ -310,6 +316,33 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           Payer une charge crée la sortie correspondante dans le Wallet : ne la saisissez pas une seconde fois dans les opérations.
         </p>
       </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="card" data-testid="order-followups">
+          <h2 className="font-semibold">Suivi client (relances)</h2>
+          {followUps.length === 0 ? (
+            <p className="text-sm text-muted">
+              {order.activity === "COMMISSION" ? "Pas de relance automatique pour une commission." : "Les relances seront programmées à la livraison (statut « Terminée / livrée »)."}
+            </p>
+          ) : (
+            <ul className="divide-y divide-line">{followUps.map((f) => <FollowUpItem key={f.id} f={f} today={today} showClient={false} />)}</ul>
+          )}
+          <details className="mt-2 border-t border-line pt-2">
+            <summary className="cursor-pointer text-sm font-medium">+ Programmer une relance</summary>
+            <div className="mt-2"><NewFollowUpForm clientId={order.client.id} orderId={order.id} today={today} /></div>
+          </details>
+        </section>
+        <section className="card" data-testid="order-feedback">
+          <h2 className="font-semibold">Retours du client</h2>
+          {feedbacks.length === 0 ? <p className="text-sm text-muted">Aucun retour sur cette prestation.</p> : (
+            <ul className="divide-y divide-line">{feedbacks.map((f) => <FeedbackItem key={f.id} f={f} today={today} showClient={false} />)}</ul>
+          )}
+          <details className="mt-2 border-t border-line pt-2">
+            <summary className="cursor-pointer text-sm font-medium">+ Enregistrer un retour</summary>
+            <div className="mt-2"><FeedbackForm orderId={order.id} today={today} /></div>
+          </details>
+        </section>
+      </div>
 
       <details className="card">
         <summary className="cursor-pointer font-semibold">Modifier la commande</summary>

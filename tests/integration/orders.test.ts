@@ -140,9 +140,10 @@ describe("commande et paiements partiels", () => {
       status: "TERMINEE",
     });
     const o = (await getOrder(prisma, userId, order.id))!;
-    expect(o.events[0].detail).toContain("Prix : 500 000 FCFA → 550 000 FCFA");
-    expect(o.events[0].detail).toContain("Livraison prévue : — → 2026-12-20");
-    expect(o.events[0].detail).toContain("Terminée / livrée");
+    const change = o.events.find((e) => e.detail.startsWith("Prix"))!;
+    expect(change.detail).toContain("Prix : 500 000 FCFA → 550 000 FCFA");
+    expect(change.detail).toContain("Livraison prévue : — → 2026-12-20");
+    expect(change.detail).toContain("Terminée / livrée");
     expect(o.deliveredAt).not.toBeNull();
     expect(o.money.status).toBe("NON_PAYE");
   });

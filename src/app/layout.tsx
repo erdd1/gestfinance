@@ -5,6 +5,8 @@ export const metadata: Metadata = {
   title: "Gestion Perso",
   description: "Gestion personnelle du business et des finances",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Gestion", statusBarStyle: "default" },
+  icons: { apple: "/icons/apple-touch-icon.png", icon: "/icons/icon-192.png" },
 };
 
 export const viewport: Viewport = {

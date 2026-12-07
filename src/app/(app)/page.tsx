@@ -11,6 +11,9 @@ import { activityBreakdown, listOrders, receivables } from "@/lib/orders/service
 import { ACTIVITY_LABELS } from "@/lib/orders/calc";
 import { budgetReport, getAllocationOverview, listGoals, pendingReceipts } from "@/lib/envelopes/service";
 import { ProgressBar } from "@/components/badges";
+import { HEALTH_DISCLAIMER, HEALTH_LABELS, getHealth } from "@/lib/pilotage/health";
+import { listFollowUps } from "@/lib/pilotage/followups";
+import { todayIso } from "@/lib/periods";
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const { userId } = await requireUser();
@@ -24,6 +27,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     budgetReport(prisma, userId),
   ]);
   const budgetAlerts = budgets.filter((b) => b.level !== "OK");
+  const today = todayIso();
+  const [health, followUps, alerts] = await Promise.all([
+    getHealth(prisma, userId, today),
+    listFollowUps(prisma, userId, {}, today),
+    prisma.notification.findMany({ where: { userId, readAt: null }, orderBy: { createdAt: "desc" }, take: 5 }),
+  ]);
+  const dueFollowUps = followUps.filter((f) => f.bucket === "EN_RETARD" || f.bucket === "AUJOURDHUI");
+  const nextFollowUps = followUps.filter((f) => f.bucket === "A_VENIR").slice(0, 3);
   const [balance, opening, current, previous, orders, activities] = await Promise.all([
     getBalance(prisma, userId),
     getOpening(prisma, userId),
@@ -62,6 +73,45 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </p>
           <Delta current={current.businessResult} previous={previous.businessResult} />
           <p className="mt-1 text-xs text-muted">Revenus du business − dépenses pro, vision trésorerie, avant impôts.</p>
+        </div>
+      </section>
+
+      <section className="grid gap-3 md:grid-cols-[1fr_1fr]">
+        <details className={`card ${health.level === "FRAGILE" ? "border-red-300 bg-red-50/60" : health.level === "A_SURVEILLER" ? "border-amber-300 bg-amber-50/60" : "border-emerald-200 bg-emerald-50/50"}`} data-testid="health">
+          <summary className="cursor-pointer list-none">
+            <p className="text-sm text-muted">Santé financière</p>
+            <p className={`text-2xl font-bold ${health.level === "FRAGILE" ? "text-neg" : health.level === "A_SURVEILLER" ? "text-warn" : "text-pos"}`}>{HEALTH_LABELS[health.level]}</p>
+            <p className="text-xs text-brand underline">Voir le détail du calcul</p>
+          </summary>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {health.checks.map((c) => (
+              <li key={c.label}>
+                <span aria-hidden>{c.level === "OK" ? "🟢" : c.level === "ATTENTION" ? "🟠" : "🔴"}</span> <strong>{c.label}</strong> — {c.detail}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">Stable : aucun point rouge et au plus un orange. Fragile : deux points rouges ou plus. {HEALTH_DISCLAIMER}</p>
+        </details>
+        <div className="card" data-testid="dashboard-alerts">
+          <div className="mb-1 flex items-center justify-between">
+            <h2 className="font-semibold">Alertes et relances</h2>
+            <Link href="/notifications" className="text-xs text-brand underline">Toutes</Link>
+          </div>
+          {alerts.length === 0 && dueFollowUps.length === 0 ? (
+            <p className="text-sm text-pos">Rien d&apos;urgent.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {dueFollowUps.length > 0 && (
+                <li><Link href="/relances" className="font-medium text-warn underline">{dueFollowUps.length} relance(s) client à faire</Link></li>
+              )}
+              {alerts.map((a) => (
+                <li key={a.id}><Link href={a.link} className="hover:underline"><strong>{a.title}</strong> — <span className="text-muted">{a.body}</span></Link></li>
+              ))}
+            </ul>
+          )}
+          {nextFollowUps.length > 0 && (
+            <p className="mt-2 text-xs text-muted">Prochaines relances : {nextFollowUps.map((f) => `${f.client.name} (${new Date(`${f.dueIso}T00:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" })})`).join(", ")}</p>
+          )}
         </div>
       </section>
 
@@ -210,7 +260,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         )}
       </section>
 
-      <p className="text-xs text-muted">Alertes, relances et bilan mensuel arriveront avec le lot 4.</p>
+      <p className="text-xs text-muted"><Link href="/bilans" className="underline">Bilans mensuels</Link> · <Link href="/retours" className="underline">Retours clients</Link></p>
     </div>
   );
 }

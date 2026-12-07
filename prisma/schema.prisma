@@ -15,6 +15,9 @@ model User {
   totpEnabled        Boolean  @default(false)
   totpLastStep       Int      @default(0)
   sessionIdleMinutes Int      @default(30)
+  /// Calendrier de relance par défaut après une prestation (jours après la livraison).
+  followUpDays       Int[]    @default([2, 7, 30, 60])
+  lastAlertSyncAt    DateTime?
   createdAt          DateTime @default(now())
 
   backupCodes    BackupCode[]
@@ -30,6 +33,11 @@ model User {
   allocations    Allocation[]
   goals          Goal[]
   budgets        Budget[]
+  notifications  Notification[]
+  pushSubscriptions PushSubscription[]
+  followUps      FollowUp[]
+  feedbacks      Feedback[]
+  monthlyReports MonthlyReport[]
 }
 
 model BackupCode {
@@ -198,6 +206,8 @@ model Client {
   createdAt        DateTime     @default(now())
   user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders           Order[]
+  followUps        FollowUp[]
+  feedbacks        Feedback[]
 
   @@index([userId, name])
 }
@@ -222,6 +232,8 @@ model CatalogItem {
   estimatedCost    Int?
   /// Modèle d'étapes réutilisable : un titre par élément.
   stepTemplate     String[] @default([])
+  /// Calendrier de relance propre à cette prestation (vide : calendrier par défaut).
+  followUpDays     Int[]    @default([])
   active           Boolean  @default(true)
   createdAt        DateTime @default(now())
   user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -265,6 +277,10 @@ model Order {
   transactions   Transaction[]
   events         OrderEvent[]
   envelopeMovements EnvelopeMovement[]
+  followUps      FollowUp[]
+  feedbacks      Feedback[]
+  /// Les relances ont été programmées à la livraison (une seule fois).
+  followUpsScheduledAt DateTime?
 
   @@index([userId, status])
   @@index([clientId])
@@ -506,4 +522,134 @@ model BudgetCategory {
   category   Category @relation(fields: [categoryId], references: [id])
 
   @@id([budgetId, categoryId])
+}
+
+// ======================= Lot 4 : pilotage =======================
+
+enum FollowUpStatus {
+  A_FAIRE
+  FAITE
+  ANNULEE
+}
+
+/// Relance client : rappel pour le propriétaire (aucun message n'est envoyé automatiquement).
+model FollowUp {
+  id         String         @id @default(cuid())
+  userId     String
+  clientId   String
+  orderId    String?
+  dueDate    DateTime       @db.Date
+  objective  String
+  notes      String         @default("")
+  status     FollowUpStatus @default(A_FAIRE)
+  doneAt     DateTime?      @db.Date
+  channel    String         @default("")
+  result     String         @default("")
+  nextAction String         @default("")
+  createdAt  DateTime       @default(now())
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client     Client         @relation(fields: [clientId], references: [id])
+  order      Order?         @relation(fields: [orderId], references: [id])
+
+  @@index([userId, status, dueDate])
+  @@index([clientId])
+}
+
+enum FeedbackType {
+  SATISFACTION
+  SUGGESTION
+  DIFFICULTE
+  RECLAMATION
+  CORRECTION
+  TEMOIGNAGE
+  RECOMMANDATION
+}
+
+enum ActionStatus {
+  AUCUNE
+  A_FAIRE
+  EN_COURS
+  FAITE
+}
+
+/// Retour client sur une prestation, avec l'action d'amélioration décidée.
+model Feedback {
+  id              String       @id @default(cuid())
+  userId          String
+  clientId        String
+  orderId         String?
+  date            DateTime     @db.Date
+  channel         String       @default("")
+  type            FeedbackType
+  comment         String
+  author          String       @default("")
+  /// Satisfaction de 1 à 5 (facultatif).
+  rating          Int?
+  action          String       @default("")
+  actionOwner     String       @default("")
+  actionDueDate   DateTime?    @db.Date
+  actionStatus    ActionStatus @default(AUCUNE)
+  createdAt       DateTime     @default(now())
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client          Client       @relation(fields: [clientId], references: [id])
+  order           Order?       @relation(fields: [orderId], references: [id])
+
+  @@index([userId, date])
+  @@index([clientId])
+  @@index([orderId])
+}
+
+enum NotificationType {
+  ETAPE_RETARD
+  LIVRAISON_RETARD
+  PAIEMENT_RETARD
+  BUDGET_SEUIL
+  BUDGET_DEPASSE
+  CHARGE_DEPASSEE
+  RESERVE_BAISSE
+  RELANCE
+  BILAN
+  TEST
+}
+
+/// Notification interne (et push si autorisé). La clé évite d'envoyer deux fois la même alerte.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  key       String
+  type      NotificationType
+  title     String
+  body      String
+  link      String           @default("/")
+  readAt    DateTime?
+  pushedAt  DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, readAt, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Bilan mensuel figé à la clôture du mois.
+model MonthlyReport {
+  id        String   @id @default(cuid())
+  userId    String
+  /// « AAAA-MM »
+  month     String
+  data      Json
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, month])
 }
