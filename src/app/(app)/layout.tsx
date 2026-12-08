@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const unread = await unreadCount(prisma, userId);
 
   return (
-    <div className="min-h-dvh pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
       <ServiceWorkerRegister />
       <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
@@ -54,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </header>
       <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
       <nav
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(20,33,61,0.06)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.5rem))] shadow-[0_-4px_16px_rgba(20,33,61,0.06)] backdrop-blur lg:hidden"
         aria-label="Navigation principale"
       >
         <NavLinks variant="bottom" />

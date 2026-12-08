@@ -31,8 +31,8 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
   operations: (
     <>
-      <path d="M7 20V5M3.5 8.5 7 5l3.5 3.5" />
-      <path d="M17 4v15M13.5 15.5 17 19l3.5-3.5" />
+      <path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H5a2 2 0 0 0 0 4h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V6" />
+      <path d="M20 12h-3.5a2 2 0 0 0 0 4H20" />
     </>
   ),
   caisses: (
@@ -51,14 +51,15 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
+// Barre du bas (téléphone) : libellés courts en anglais pour tenir sans se chevaucher.
 const BOTTOM_LINKS = [
-  { href: "/", label: "Accueil", icon: "home" },
-  { href: "/commandes", label: "Commandes", icon: "orders" },
-  { href: "/operations", label: "Opérations", icon: "operations" },
+  { href: "/", label: "Home", icon: "home" },
+  { href: "/commandes", label: "Orders", icon: "orders" },
+  { href: "/operations", label: "Wallet", icon: "operations" },
   { href: "/caisses", label: "Caisses", icon: "caisses", also: ["/repartition"] },
   {
     href: "/menu",
-    label: "Plus",
+    label: "More",
     icon: "more",
     also: ["/clients", "/budgets", "/objectifs", "/catalogue", "/categories", "/parametres", "/relances", "/retours", "/bilans", "/notifications"],
   },
@@ -98,15 +99,15 @@ export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
             <Link
               href={l.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-medium leading-tight tracking-tight ${
+              className={`flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 text-xs font-semibold leading-tight ${
                 active ? "text-brand" : "text-muted"
               }`}
             >
-              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition ${active ? "bg-brand/15" : ""}`}>
+              <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${active ? "bg-brand/15" : ""}`}>
                 <svg
                   viewBox="0 0 24 24"
-                  width="24"
-                  height="24"
+                  width="26"
+                  height="26"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={active ? 2.2 : 1.8}
