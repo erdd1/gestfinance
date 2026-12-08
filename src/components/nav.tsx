@@ -8,7 +8,7 @@ const TOP_LINKS: { href: string; label: string; also?: string[] }[] = [
   { href: "/commandes", label: "Commandes" },
   { href: "/clients", label: "Clients" },
   { href: "/operations", label: "Opérations" },
-  { href: "/enveloppes", label: "Enveloppes", also: ["/repartition"] },
+  { href: "/caisses", label: "Caisses", also: ["/repartition"] },
   { href: "/budgets", label: "Budgets" },
   { href: "/objectifs", label: "Objectifs" },
   { href: "/menu", label: "Plus", also: ["/catalogue", "/categories", "/parametres", "/relances", "/retours", "/bilans"] },
@@ -18,7 +18,7 @@ const BOTTOM_LINKS = [
   { href: "/", label: "Accueil", icon: "◧" },
   { href: "/commandes", label: "Commandes", icon: "☰" },
   { href: "/operations", label: "Opérations", icon: "⇅" },
-  { href: "/enveloppes", label: "Enveloppes", icon: "✉", also: ["/repartition"] },
+  { href: "/caisses", label: "Caisses", icon: "✉", also: ["/repartition"] },
   { href: "/menu", label: "Plus", icon: "⋯", also: ["/clients", "/budgets", "/objectifs", "/catalogue", "/categories", "/parametres", "/relances", "/retours", "/bilans"] },
 ];
 

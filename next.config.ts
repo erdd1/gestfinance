@@ -27,6 +27,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Anciennes adresses (avant le renommage « enveloppes » → « caisses »), ex. liens de notifications.
+  async redirects() {
+    return [
+      { source: "/enveloppes", destination: "/caisses", permanent: true },
+      { source: "/enveloppes/:path*", destination: "/caisses/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

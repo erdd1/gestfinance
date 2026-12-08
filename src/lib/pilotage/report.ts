@@ -116,7 +116,7 @@ export async function buildMonthlyReport(db: Db, userId: string, month: string, 
     generatedOn: today,
     method:
       "Vision trésorerie : montants réellement encaissés et décaissés dans le mois (annulations déduites). " +
-      "Résultat estimé = revenus du business − dépenses professionnelles, avant impôts ; le salaire, les retraits " +
+      "Bénéfice du business = argent reçu des clients − dépenses professionnelles, avant impôts ; le salaire, les retraits " +
       "personnels et le solde d'ouverture n'y entrent pas. Créances : situation au jour du bilan.",
     ...base,
     directCosts: byActivity.reduce((s, a) => s + a.directCosts, 0),

@@ -69,7 +69,7 @@ export async function createEnvelopeAction(_p: FormState, fd: FormData): Promise
   const r = await run(() => createEnvelope(prisma, userId, { name: fd.get("name"), description: fd.get("description"), alertThreshold: optInt(fd, "alertThreshold") }));
   if (r?.error) return r;
   refresh();
-  return { ok: "Enveloppe créée." };
+  return { ok: "Caisse créée." };
 }
 
 export async function updateEnvelopeAction(_p: FormState, fd: FormData): Promise<FormState> {
@@ -84,10 +84,10 @@ export async function updateEnvelopeAction(_p: FormState, fd: FormData): Promise
   );
   if (r?.error) return r;
   refresh();
-  return { ok: "Enveloppe enregistrée." };
+  return { ok: "Caisse enregistrée." };
 }
 
-/** Affecter de l'argent libre, le libérer, ou transférer entre enveloppes. */
+/** Affecter de l'argent non réservé, le libérer, ou transférer entre caisses. */
 export async function envelopeMoveAction(_p: FormState, fd: FormData): Promise<FormState> {
   const { userId } = await requireUser();
   const type = f(fd, "type");
@@ -102,7 +102,7 @@ export async function envelopeMoveAction(_p: FormState, fd: FormData): Promise<F
   );
   if (r?.error) return r;
   refresh();
-  return { ok: type === "liberer" ? "Montant rendu à l'argent libre." : type === "transferer" ? "Transfert effectué." : "Montant affecté." };
+  return { ok: type === "liberer" ? "Argent repris de la caisse." : type === "transferer" ? "Argent déplacé." : "Argent mis de côté." };
 }
 
 // ---------- Répartition ----------
@@ -127,7 +127,7 @@ export async function applyAllocationAction(_p: FormState, fd: FormData): Promis
   );
   if (r?.error) return r;
   refresh();
-  redirect(`/enveloppes?reparti=1`);
+  redirect(`/caisses?reparti=1`);
 }
 
 export async function refuseAllocationAction(fd: FormData) {

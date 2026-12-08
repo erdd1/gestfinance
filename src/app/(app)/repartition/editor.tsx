@@ -58,12 +58,12 @@ export function AllocationEditor({
       </ul>
       <dl className="grid grid-cols-[1fr_auto] gap-y-1 rounded-lg bg-surface p-3 text-sm" data-testid="proposal-totals">
         <dt>Montant à répartir</dt><dd className="tabular text-right">{formatFCFA(amount)}</dd>
-        <dt>Total affecté</dt><dd className={`tabular text-right font-semibold ${over ? "text-neg" : ""}`}>{formatFCFA(total)}</dd>
-        <dt>Reste en argent libre</dt><dd className="tabular text-right">{formatFCFA(Math.max(amount - total, 0))}</dd>
+        <dt>Total mis de côté</dt><dd className={`tabular text-right font-semibold ${over ? "text-neg" : ""}`}>{formatFCFA(total)}</dd>
+        <dt>Reste en argent non réservé</dt><dd className="tabular text-right">{formatFCFA(Math.max(amount - total, 0))}</dd>
       </dl>
       {invalid && <p className="text-sm text-neg">Un montant n&apos;est pas un nombre entier de FCFA.</p>}
       {over && <p className="text-sm text-neg">Vous répartissez plus que le montant reçu.</p>}
-      {!over && overFree && <p className="text-sm text-neg">Il n&apos;y a que {formatFCFA(Math.max(free, 0))} d&apos;argent libre dans le Wallet.</p>}
+      {!over && overFree && <p className="text-sm text-neg">Il n&apos;y a que {formatFCFA(Math.max(free, 0))} d&apos;argent non réservé dans le Wallet.</p>}
       <div>
         <label className="label" htmlFor="alloc-date">Date</label>
         <input id="alloc-date" name="date" type="date" required defaultValue={today} className="field w-48" />

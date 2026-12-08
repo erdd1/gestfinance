@@ -10,10 +10,10 @@ import { EditEnvelopeForm } from "../forms";
 
 const KIND_LABEL: Record<string, string> = {
   REPARTITION: "Répartition",
-  AFFECTATION: "Affectation",
-  LIBERATION: "Libération",
+  AFFECTATION: "Mise de côté",
+  LIBERATION: "Reprise",
   PRELEVEMENT: "Prélèvement (dépense)",
-  TRANSFERT: "Transfert",
+  TRANSFERT: "Déplacement",
   ANNULATION: "Annulation",
 };
 
@@ -26,7 +26,7 @@ export default async function EnvelopePage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/enveloppes" className="text-sm text-brand underline">← Enveloppes</Link>
+      <Link href="/caisses" className="text-sm text-brand underline">← Caisses</Link>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="text-xl font-bold">{env.name}</h1>
@@ -36,7 +36,7 @@ export default async function EnvelopePage({ params }: { params: Promise<{ id: s
       </div>
 
       <section className="card">
-        <h2 className="mb-2 font-semibold">Historique des affectations et prélèvements</h2>
+        <h2 className="mb-2 font-semibold">Historique : argent mis de côté, repris et dépensé</h2>
         {history.length === 0 ? (
           <p className="text-sm text-muted">Aucun mouvement.</p>
         ) : (
@@ -62,7 +62,7 @@ export default async function EnvelopePage({ params }: { params: Promise<{ id: s
       </section>
 
       <details className="card">
-        <summary className="cursor-pointer font-semibold">Modifier l&apos;enveloppe</summary>
+        <summary className="cursor-pointer font-semibold">Modifier la caisse</summary>
         <div className="mt-3">
           <EditEnvelopeForm env={{ id: env.id, name: env.name, description: env.description, alertThreshold: env.alertThreshold, active: env.active }} />
         </div>

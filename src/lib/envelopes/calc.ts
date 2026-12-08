@@ -1,8 +1,8 @@
 /**
- * Règles de calcul des enveloppes, de la répartition, des objectifs et des budgets.
+ * Règles de calcul des caisses, de la répartition, des objectifs et des budgets.
  * Fonctions pures, testées automatiquement.
  *
- * Rappel : les enveloppes sont une affectation INTERNE de l'argent du Wallet, pas de l'argent en plus.
+ * Rappel : les caisses sont une affectation INTERNE de l'argent du Wallet, pas de l'argent en plus.
  */
 
 export type EnvelopeKind =
@@ -15,7 +15,7 @@ export type EnvelopeKind =
   | "IMPREVUS"
   | "AUTRE";
 
-/** Enveloppes proposées, avec une explication en langage simple et un pourcentage de départ modifiable. */
+/** Caisses proposées, avec une explication en langage simple et un pourcentage de départ modifiable. */
 export const DEFAULT_ENVELOPES: { kind: EnvelopeKind; name: string; description: string; percent: number }[] = [
   {
     kind: "ENGAGEMENTS",
@@ -63,13 +63,13 @@ export const DEFAULT_ENVELOPES: { kind: EnvelopeKind; name: string; description:
 ];
 
 export const ADVICE_DISCLAIMER =
-  "Proposition d'aide à la décision, inspirée de pratiques courantes de gestion (budget par enveloppes, réserves, " +
+  "Proposition d'aide à la décision, inspirée de pratiques courantes de gestion (répartition par caisses, réserves, " +
   "rémunération du propriétaire). Ce n'est pas un conseil comptable, fiscal ou financier certifié : adaptez les " +
   "pourcentages à votre situation.";
 
 // ---------- Solde libre ----------
 
-/** Montant disponible non affecté = solde Wallet − total des enveloppes. */
+/** Montant disponible non affecté = solde Wallet − total des caisses. */
 export function unallocated(walletBalance: number, envelopeBalances: number[]): number {
   return walletBalance - envelopeBalances.reduce((s, b) => s + b, 0);
 }
@@ -89,7 +89,7 @@ export function chargeReserve(input: {
   plannedCharges: number;
   /** Charges prévues encore à payer (Σ max(prévu − réel, 0)). */
   unpaidCharges: number;
-  /** Déjà réservé pour cette commande dans l'enveloppe « charges / engagements ». */
+  /** Déjà réservé pour cette commande dans la caisse « charges / engagements ». */
   alreadyReserved: number;
 }): number {
   const toCover = Math.max(input.unpaidCharges - input.alreadyReserved, 0);
@@ -106,7 +106,7 @@ export type ProposalLine = { envelopeId: string; amount: number; reason: string 
 
 /**
  * Propose une répartition d'un montant reçu :
- * 1. la réserve pour charges éventuelle (enveloppe « charges / engagements ») ;
+ * 1. la réserve pour charges éventuelle (caisse « charges / engagements ») ;
  * 2. puis les règles du profil, par ordre de priorité : un montant fixe est pris tel quel (dans la limite
  *    de ce qui reste) ; un pourcentage s'applique à la somme restant après la réserve.
  * Ce qui n'est pas réparti reste libre. Le total proposé ne dépasse jamais le montant reçu.

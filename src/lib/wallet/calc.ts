@@ -73,7 +73,7 @@ export type PeriodSummary = {
   totalOut: number;
   /** Entrées − sorties de la période (hors ouverture). */
   netCashFlow: number;
-  /** Résultat estimé du business, vision trésorerie, avant impôts : revenus pro − dépenses pro. */
+  /** Bénéfice du business, vision trésorerie, avant impôts : revenus pro − dépenses pro. */
   businessResult: number;
 };
 

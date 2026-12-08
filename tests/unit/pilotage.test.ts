@@ -62,7 +62,7 @@ describe("indicateur de santé financière", () => {
     expect(healthIndicator({ ...healthy, free: -1000 }).level).toBe("FRAGILE");
   });
 
-  it("charges à venir non couvertes par la réserve et l'argent libre", () => {
+  it("charges à venir non couvertes par la réserve et l'argent non réservé", () => {
     const h = healthIndicator({ ...healthy, free: 50000, unpaidCharges: 300000, reservedForCharges: 100000 });
     expect(h.checks.find((c) => c.label === "Charges à venir")).toMatchObject({ level: "RISQUE" });
   });

@@ -39,7 +39,7 @@ export function GoalForm({ envelopes, goal }: { envelopes: Env[]; goal?: { id: s
         </select>
       </div>
       <div>
-        <label className="label" htmlFor={`g-env-${k}`}>Enveloppe</label>
+        <label className="label" htmlFor={`g-env-${k}`}>Caisse</label>
         <select id={`g-env-${k}`} name="envelopeId" required defaultValue={defaultEnv} className="field">
           <option value="" disabled>Choisir…</option>
           {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}

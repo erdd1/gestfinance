@@ -79,11 +79,11 @@ export async function computeAlerts(db: Db, userId: string, today = todayIso()):
 
   for (const e of envelopes) {
     if (e.alertThreshold !== null && e.balance < e.alertThreshold) {
-      out.push({ key: `reserve-seuil:${e.id}:${today.slice(0, 7)}`, type: "RESERVE_BAISSE", title: "Réserve sous le seuil", body: `« ${e.name} » : ${formatFCFA(e.balance)} (seuil ${formatFCFA(e.alertThreshold)})`, link: `/enveloppes/${e.id}` });
+      out.push({ key: `reserve-seuil:${e.id}:${today.slice(0, 7)}`, type: "RESERVE_BAISSE", title: "Réserve sous le seuil", body: `« ${e.name} » : ${formatFCFA(e.balance)} (seuil ${formatFCFA(e.alertThreshold)})`, link: `/caisses/${e.id}` });
     }
   }
   for (const m of drops) {
-    out.push({ key: `reserve-baisse:${m.id}`, type: "RESERVE_BAISSE", title: "Épargne / réserve en baisse", body: `« ${m.envelope.name} » : ${formatFCFA(m.amount)}${m.description ? ` (${m.description})` : ""}`, link: `/enveloppes/${m.envelope.id}` });
+    out.push({ key: `reserve-baisse:${m.id}`, type: "RESERVE_BAISSE", title: "Épargne / réserve en baisse", body: `« ${m.envelope.name} » : ${formatFCFA(m.amount)}${m.description ? ` (${m.description})` : ""}`, link: `/caisses/${m.envelope.id}` });
   }
 
   for (const f of followUps) {

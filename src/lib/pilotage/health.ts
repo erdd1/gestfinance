@@ -13,14 +13,14 @@ export type CheckLevel = "OK" | "ATTENTION" | "RISQUE";
 export type HealthLevel = "STABLE" | "A_SURVEILLER" | "FRAGILE";
 
 export type HealthInput = {
-  /** Argent libre (Wallet − enveloppes). */
+  /** Argent non réservé (Wallet − caisses). */
   free: number;
   wallet: number;
   /** Sorties moyennes par mois (90 derniers jours). */
   avgMonthlyOut: number;
   /** Charges de commandes prévues et pas encore payées. */
   unpaidCharges: number;
-  /** Réservé pour ces charges dans les enveloppes. */
+  /** Réservé pour ces charges dans les caisses. */
   reservedForCharges: number;
   overdueReceivables: number;
   avgMonthlyRevenue: number;
@@ -42,19 +42,19 @@ export function healthIndicator(i: HealthInput): { level: HealthLevel; checks: H
 
   // 1. Trésorerie disponible
   if (i.free < 0) {
-    checks.push({ label: "Trésorerie libre", level: "RISQUE", detail: `Les enveloppes dépassent le Wallet de ${formatFCFA(-i.free)}.` });
+    checks.push({ label: "Argent non réservé", level: "RISQUE", detail: `Vous avez mis de côté plus que ce que contient le Wallet (${formatFCFA(-i.free)} de trop).` });
   } else if (i.avgMonthlyOut === 0 || i.free >= i.avgMonthlyOut) {
-    checks.push({ label: "Trésorerie libre", level: "OK", detail: `${formatFCFA(i.free)} libres, soit au moins un mois de sorties habituelles (${formatFCFA(i.avgMonthlyOut)}/mois).` });
+    checks.push({ label: "Argent non réservé", level: "OK", detail: `${formatFCFA(i.free)} non réservés : de quoi couvrir au moins un mois de dépenses habituelles (${formatFCFA(i.avgMonthlyOut)} par mois en moyenne).` });
   } else {
     const level: CheckLevel = i.free >= i.avgMonthlyOut / 2 ? "ATTENTION" : "RISQUE";
-    checks.push({ label: "Trésorerie libre", level, detail: `${formatFCFA(i.free)} libres pour ${formatFCFA(i.avgMonthlyOut)} de sorties par mois en moyenne.` });
+    checks.push({ label: "Argent non réservé", level, detail: `${formatFCFA(i.free)} non réservés pour ${formatFCFA(i.avgMonthlyOut)} de dépenses par mois en moyenne : moins d'un mois d'avance.` });
   }
 
   // 2. Charges à venir
   const toCover = Math.max(i.unpaidCharges - i.reservedForCharges, 0);
   if (i.unpaidCharges === 0) checks.push({ label: "Charges à venir", level: "OK", detail: "Aucune charge de commande en attente de paiement." });
   else if (toCover <= Math.max(i.free, 0)) {
-    checks.push({ label: "Charges à venir", level: "OK", detail: `${formatFCFA(i.unpaidCharges)} à payer, couverts par la réserve (${formatFCFA(i.reservedForCharges)}) et l'argent libre.` });
+    checks.push({ label: "Charges à venir", level: "OK", detail: `${formatFCFA(i.unpaidCharges)} à payer, couverts par l'argent mis de côté (${formatFCFA(i.reservedForCharges)}) et l'argent non réservé.` });
   } else {
     checks.push({ label: "Charges à venir", level: "RISQUE", detail: `${formatFCFA(i.unpaidCharges)} de charges à payer : il manque ${formatFCFA(toCover - Math.max(i.free, 0))}.` });
   }
@@ -76,10 +76,10 @@ export function healthIndicator(i: HealthInput): { level: HealthLevel; checks: H
   // 5. Marge récente
   checks.push(
     i.recentResult > 0
-      ? { label: "Résultat sur 3 mois", level: "OK", detail: `Le business a dégagé ${formatFCFA(i.recentResult)} sur 90 jours.` }
+      ? { label: "Bénéfice sur 3 mois", level: "OK", detail: `Le business a rapporté ${formatFCFA(i.recentResult)} de bénéfice sur 90 jours.` }
       : i.recentResult === 0
-        ? { label: "Résultat sur 3 mois", level: "ATTENTION", detail: "Pas de résultat positif sur 90 jours." }
-        : { label: "Résultat sur 3 mois", level: "RISQUE", detail: `Le business a perdu ${formatFCFA(-i.recentResult)} sur 90 jours.` },
+        ? { label: "Bénéfice sur 3 mois", level: "ATTENTION", detail: "Aucun bénéfice sur 90 jours." }
+        : { label: "Bénéfice sur 3 mois", level: "RISQUE", detail: `Le business a perdu ${formatFCFA(-i.recentResult)} sur 90 jours.` },
   );
 
   // 6. Tendance des revenus

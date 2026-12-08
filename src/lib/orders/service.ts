@@ -472,7 +472,7 @@ export async function payCharge(
     description: text(input.description, 300) || charge.label,
   });
   const tx = await db.transaction.create({ data: { ...data, userId, kind: "NORMAL", orderChargeId: chargeId } });
-  // La dépense est d'abord payée avec l'argent réservé pour cette commande (enveloppe « charges / engagements »).
+  // La dépense est d'abord payée avec l'argent réservé pour cette commande (caisse « charges / engagements »).
   const eng = await engagementsEnvelope(db, userId);
   const fromReserve = eng
     ? await withdrawForExpense(db, userId, {

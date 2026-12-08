@@ -70,14 +70,14 @@ export function TransactionForm({
       </div>
       {!correction && direction === "OUT" && envelopes.length > 0 && (
         <div>
-          <label className="label" htmlFor="envelopeId">Payer depuis l&apos;enveloppe <span className="font-normal text-muted">(facultatif)</span></label>
+          <label className="label" htmlFor="envelopeId">Payer depuis la caisse <span className="font-normal text-muted">(facultatif)</span></label>
           <select id="envelopeId" name="envelopeId" defaultValue="" className="field">
-            <option value="">Argent libre (aucune enveloppe)</option>
+            <option value="">Argent non réservé (aucune caisse)</option>
             {envelopes.map((e) => (
               <option key={e.id} value={e.id}>{e.name} — {e.balance.toLocaleString("fr-FR")} FCFA</option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-muted">L&apos;enveloppe est prélevée au plus de son solde ; le reste éventuel vient de l&apos;argent libre.</p>
+          <p className="mt-1 text-xs text-muted">La caisse est prélevée au plus de son solde ; le reste éventuel vient de l&apos;argent non réservé.</p>
         </div>
       )}
       <FormMessage state={state} />

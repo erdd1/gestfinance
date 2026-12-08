@@ -66,8 +66,8 @@ describe("enveloppes : affectation interne, jamais de l'argent en plus", () => {
     expect(await getBalance(prisma, userId)).toBe(200000);
   });
 
-  it("refuse d'affecter plus que l'argent libre", async () => {
-    await expect(allocateFree(prisma, userId, { envelopeId: (await env("SECURITE")).id, amount: 250000, date: "2026-12-02" })).rejects.toThrow("argent libre");
+  it("refuse d'affecter plus que l'argent non réservé", async () => {
+    await expect(allocateFree(prisma, userId, { envelopeId: (await env("SECURITE")).id, amount: 250000, date: "2026-12-02" })).rejects.toThrow("argent non réservé");
   });
 
   it("les transferts entre enveloppes ne sont ni revenus ni dépenses ; une enveloppe ne devient jamais négative", async () => {
@@ -156,7 +156,7 @@ describe("assistant de répartition sur un acompte", () => {
     await expect(applyAllocation(prisma, userId, { transactionId: pay.id, lines: [{ envelopeId: fonct.id, amount: 100001 }], date: "2026-12-03" })).rejects.toThrow("pour 100");
   });
 
-  it("refuser la proposition laisse l'argent libre et retire l'encaissement de la liste", async () => {
+  it("refuser la proposition laisse l'argent non réservé et retire l'encaissement de la liste", async () => {
     const { pay } = await orderWithDeposit();
     await refuseAllocation(prisma, userId, pay.id);
     expect(await pendingReceipts(prisma, userId)).toHaveLength(0);
@@ -169,7 +169,7 @@ describe("assistant de répartition sur un acompte", () => {
     await applyAllocation(prisma, userId, { transactionId: pay.id, lines: p.lines, date: "2026-12-03" });
     const charge = (await getOrder(prisma, userId, order.id))!.chargeLines[0];
     await payCharge(prisma, userId, charge.id, { amount: 50000, date: "2026-12-05" });
-    expect(await orderReserve(prisma, order.id)).toBe(0); // 30 000 réservés consommés, 20 000 payés avec l'argent libre
+    expect(await orderReserve(prisma, order.id)).toBe(0); // 30 000 réservés consommés, 20 000 payés avec l'argent non réservé
     expect((await balances()).ENGAGEMENTS).toBe(0);
     // La réserve suivante tient compte de ce qui reste à payer : 150 000 − 50 000 = 100 000.
     const pay2 = await recordPayment(prisma, userId, order.id, { amount: 400000, date: "2026-12-10", categoryId: (await category(userId, "Paiement client")).id });

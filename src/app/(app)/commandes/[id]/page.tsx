@@ -128,7 +128,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               {toAllocate.map((t) => (
                 <p key={t.id}>
                   Paiement de {formatFCFA(t.amount)} non réparti.{" "}
-                  <Link href={`/repartition?tx=${t.id}`} className="font-semibold text-warn underline">Répartir entre les enveloppes →</Link>
+                  <Link href={`/repartition?tx=${t.id}`} className="font-semibold text-warn underline">Répartir entre les caisses →</Link>
                 </p>
               ))}
             </div>
@@ -153,7 +153,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <dl className="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
             <dt>Charges prévues</dt><dd className="tabular text-right">{formatFCFA(order.charges.planned)}</dd>
             <dt>Charges réellement payées</dt><dd className="tabular text-right">{formatFCFA(order.charges.actual)}</dd>
-            <dt className="text-muted">Réservé pour les charges (enveloppe)</dt><dd className="tabular text-right text-muted" data-testid="order-reserve">{formatFCFA(reserve)}</dd>
+            <dt className="text-muted">Réservé pour les charges (caisse)</dt><dd className="tabular text-right text-muted" data-testid="order-reserve">{formatFCFA(reserve)}</dd>
             <dt>Écart</dt>
             <dd className={`tabular text-right ${order.charges.overBudget ? "text-neg" : "text-pos"}`}>
               {signed(order.charges.variance)}{order.charges.variancePct !== null && ` (${order.charges.variancePct > 0 ? "+" : ""}${order.charges.variancePct} %)`}

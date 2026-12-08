@@ -20,8 +20,8 @@ export default async function GoalsPage() {
     return (
       <div className="card space-y-2">
         <h1 className="text-xl font-bold">Objectifs</h1>
-        <p className="text-sm">Les objectifs s&apos;appuient sur les enveloppes : mettez-les d&apos;abord en place.</p>
-        <Link href="/enveloppes" className="btn-primary">Aller aux enveloppes</Link>
+        <p className="text-sm">Les objectifs s&apos;appuient sur les caisses : mettez-les d&apos;abord en place.</p>
+        <Link href="/caisses" className="btn-primary">Aller aux caisses</Link>
       </div>
     );
   }
@@ -31,7 +31,7 @@ export default async function GoalsPage() {
       <div>
         <h1 className="text-xl font-bold">Objectifs financiers</h1>
         <p className="text-sm text-muted">
-          L&apos;argent mis de côté reste dans le Wallet, affecté à l&apos;enveloppe de l&apos;objectif. Argent libre disponible :{" "}
+          L&apos;argent mis de côté reste dans le Wallet, rangé dans la caisse de l&apos;objectif. Argent non réservé :{" "}
           <strong className="tabular text-ink">{formatFCFA(overview.free)}</strong>
         </p>
       </div>
@@ -46,7 +46,7 @@ export default async function GoalsPage() {
                 <div>
                   <p className="font-semibold">{g.name} {g.reached && <Badge className="bg-emerald-50 text-pos">Atteint</Badge>}</p>
                   <p className="text-xs text-muted">
-                    Priorité {PRIORITY[g.priority].toLowerCase()} · enveloppe {g.envelope.name}
+                    Priorité {PRIORITY[g.priority].toLowerCase()} · caisse {g.envelope.name}
                     {g.targetIso && ` · pour le ${formatDateFr(g.targetIso)}`}
                   </p>
                 </div>

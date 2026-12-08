@@ -59,7 +59,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="card bg-ink text-white sm:col-span-1" data-testid="wallet-balance">
           <p className="text-sm text-white/70">Solde Wallet actuel</p>
           <p className="tabular mt-1 text-3xl font-bold">{formatFCFA(balance)}</p>
-          <p className="mt-2 text-xs text-white/60">Tout l&apos;historique, solde d&apos;ouverture compris.</p>
+          <p className="mt-2 text-xs text-white/60">Tout votre argent enregistré : espèces, Mobile Money, banque.</p>
         </div>
         <div className="card">
           <p className="text-sm text-muted">Solde d&apos;ouverture</p>
@@ -67,12 +67,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <p className="mt-2 text-xs text-muted">au {opening ? formatDateFr(opening.date) : "—"} · n&apos;est pas un revenu</p>
         </div>
         <div className="card">
-          <p className="text-sm text-muted">Résultat estimé du business</p>
+          <p className="text-sm text-muted">Bénéfice du business</p>
           <p className={`tabular mt-1 text-2xl font-semibold ${current.businessResult < 0 ? "text-neg" : "text-pos"}`} data-testid="business-result">
             {formatFCFA(current.businessResult)}
           </p>
           <Delta current={current.businessResult} previous={previous.businessResult} />
-          <p className="mt-1 text-xs text-muted">Revenus du business − dépenses pro, vision trésorerie, avant impôts.</p>
+          <p className="mt-1 text-xs text-muted">Bénéfice du business une fois soustraites les charges de chaque projet et les autres dépenses professionnelles. Sans le salaire ni les dépenses perso. Avant impôts.</p>
         </div>
       </section>
 
@@ -117,15 +117,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
       {overview.envelopes.length > 0 && (
         <section className="grid gap-3 sm:grid-cols-3" aria-label="Affectation" data-testid="dashboard-allocation">
-          <Link href="/enveloppes" className="card hover:border-brand">
-            <p className="text-sm text-muted">Affecté aux enveloppes</p>
+          <Link href="/caisses" className="card hover:border-brand">
+            <p className="text-sm text-muted">Mis dans les caisses</p>
             <p className="tabular mt-1 text-2xl font-semibold">{formatFCFA(overview.allocated)}</p>
-            <p className="mt-1 text-xs text-muted">réservé / engagé, inclus dans le solde Wallet</p>
+            <p className="mt-1 text-xs text-muted">déjà prévu pour un usage précis ; fait partie du Wallet</p>
           </Link>
-          <Link href="/enveloppes" className="card hover:border-brand">
-            <p className="text-sm text-muted">Argent libre (non affecté)</p>
+          <Link href="/caisses" className="card hover:border-brand">
+            <p className="text-sm text-muted">Argent non réservé</p>
             <p className={`tabular mt-1 text-2xl font-semibold ${overview.free < 0 ? "text-neg" : "text-pos"}`}>{formatFCFA(overview.free)}</p>
-            <p className="mt-1 text-xs text-muted">solde Wallet − enveloppes</p>
+            <p className="mt-1 text-xs text-muted">utilisable sans toucher à l&apos;argent mis de côté (Wallet − caisses)</p>
           </Link>
           <Link href="/repartition" className={`card hover:border-brand ${pending.length ? "border-amber-300 bg-amber-50" : ""}`}>
             <p className="text-sm text-muted">Encaissements à répartir</p>

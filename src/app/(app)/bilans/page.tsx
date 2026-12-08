@@ -32,7 +32,7 @@ export default async function BilansPage() {
                 <Link href={`/bilans/${r.month}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-surface">
                   <span className="font-medium first-letter:uppercase">{d.label}</span>
                   <span className={`tabular text-sm ${d.current.businessResult < 0 ? "text-neg" : "text-pos"}`}>
-                    Résultat {formatFCFA(d.current.businessResult)}
+                    Bénéfice {formatFCFA(d.current.businessResult)}
                   </span>
                 </Link>
               </li>

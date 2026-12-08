@@ -19,13 +19,13 @@ export function MoveForm({ envelopes, today, free }: { envelopes: Env[]; today: 
       <div className="sm:col-span-2">
         <label className="label" htmlFor="mv-type">Opération</label>
         <select id="mv-type" name="type" value={type} onChange={(e) => setType(e.target.value)} className="field">
-          <option value="affecter">Affecter de l&apos;argent libre à une enveloppe</option>
-          <option value="liberer">Rendre de l&apos;argent d&apos;une enveloppe à l&apos;argent libre</option>
-          <option value="transferer">Transférer entre deux enveloppes</option>
+          <option value="affecter">Mettre de l&apos;argent de côté dans une caisse</option>
+          <option value="liberer">Reprendre de l&apos;argent d&apos;une caisse</option>
+          <option value="transferer">Déplacer de l&apos;argent d&apos;une caisse à une autre</option>
         </select>
       </div>
       <div>
-        <label className="label" htmlFor="mv-env">{type === "transferer" ? "Depuis" : "Enveloppe"}</label>
+        <label className="label" htmlFor="mv-env">{type === "transferer" ? "Depuis" : "Caisse"}</label>
         <select id="mv-env" name="envelopeId" required defaultValue="" className="field">
           <option value="" disabled>Choisir…</option>
           {envelopes.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -43,7 +43,7 @@ export function MoveForm({ envelopes, today, free }: { envelopes: Env[]; today: 
         <div>
           <label className="label" htmlFor="mv-amount">Montant (FCFA)</label>
           <input id="mv-amount" name="amount" inputMode="numeric" required className="field tabular"
-            placeholder={type === "affecter" ? `libre : ${free}` : ""} />
+            placeholder={type === "affecter" ? `non réservé : ${free}` : ""} />
         </div>
       )}
       {type === "transferer" && (
@@ -87,7 +87,7 @@ export function CreateEnvelopeForm() {
       </div>
       <div className="sm:col-span-2 space-y-2">
         <FormMessage state={state} />
-        <SubmitButton className="btn-secondary">Créer l&apos;enveloppe</SubmitButton>
+        <SubmitButton className="btn-secondary">Créer la caisse</SubmitButton>
       </div>
     </ActionForm>
   );
@@ -111,7 +111,7 @@ export function EditEnvelopeForm({ env }: { env: { id: string; name: string; des
         <input id={`ee-desc-${env.id}`} name="description" defaultValue={env.description} className="field" />
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="active" value="false" defaultChecked={!env.active} /> Désactiver (enveloppe vide uniquement)
+        <input type="checkbox" name="active" value="false" defaultChecked={!env.active} /> Désactiver (caisse vide uniquement)
       </label>
       <div className="sm:col-span-2 space-y-2">
         <FormMessage state={state} />
@@ -128,7 +128,7 @@ export function CancelAllocationButton({ id }: { id: string }) {
   return (
     <ActionForm action={action} pending={pending} className="inline-flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
-      <span className="text-xs">Retirer ces montants des enveloppes ?</span>
+      <span className="text-xs">Retirer ces montants des caisses ?</span>
       <SubmitButton className="text-xs font-semibold text-neg underline" pendingText="…">Oui</SubmitButton>
       <button type="button" className="text-xs underline" onClick={() => setConfirm(false)}>Non</button>
       {state?.error && <span className="text-xs text-neg">{state.error}</span>}

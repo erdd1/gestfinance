@@ -18,8 +18,8 @@ export default async function RepartitionPage({ searchParams }: { searchParams: 
     return (
       <div className="card space-y-2">
         <h1 className="text-xl font-bold">Assistant de répartition</h1>
-        <p className="text-sm">Mettez d&apos;abord en place vos enveloppes.</p>
-        <Link href="/enveloppes" className="btn-primary">Aller aux enveloppes</Link>
+        <p className="text-sm">Mettez d&apos;abord en place vos caisses.</p>
+        <Link href="/caisses" className="btn-primary">Aller aux caisses</Link>
       </div>
     );
   }
@@ -47,7 +47,7 @@ export default async function RepartitionPage({ searchParams }: { searchParams: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">Assistant de répartition</h1>
-          <p className="text-sm text-muted">Argent libre dans le Wallet : <strong className="tabular text-ink">{formatFCFA(overview.free)}</strong></p>
+          <p className="text-sm text-muted">Argent non réservé dans le Wallet : <strong className="tabular text-ink">{formatFCFA(overview.free)}</strong></p>
         </div>
         <Link href="/repartition/profils" className="btn-secondary">Gérer les profils</Link>
       </div>
@@ -62,7 +62,7 @@ export default async function RepartitionPage({ searchParams }: { searchParams: 
             <div>
               <h2 className="font-semibold">Proposition pour {formatFCFA(proposal.amount)}</h2>
               <p className="text-sm text-muted">
-                {proposal.orderTitle ? <>Encaissement de la commande « {proposal.orderTitle} »</> : txId ? "Encaissement" : "Argent libre"}
+                {proposal.orderTitle ? <>Encaissement de la commande « {proposal.orderTitle} »</> : txId ? "Encaissement" : "Argent non réservé"}
                 {" · "}profil « {proposal.profileName} »
               </p>
             </div>
@@ -106,7 +106,7 @@ export default async function RepartitionPage({ searchParams }: { searchParams: 
             {txId && (
               <form action={refuseAllocationAction}>
                 <input type="hidden" name="transactionId" value={txId} />
-                <button type="submit" className="text-muted underline">Refuser : laisser ce montant en argent libre</button>
+                <button type="submit" className="text-muted underline">Refuser : laisser ce montant en argent non réservé</button>
               </form>
             )}
             <Link href="/repartition" className="text-muted underline">Plus tard</Link>
@@ -136,7 +136,7 @@ export default async function RepartitionPage({ searchParams }: { searchParams: 
       </section>
 
       <section className="card">
-        <h2 className="mb-2 font-semibold">Répartir de l&apos;argent libre</h2>
+        <h2 className="mb-2 font-semibold">Répartir de l&apos;argent non réservé</h2>
         <form method="get" className="flex flex-wrap items-end gap-2">
           <div>
             <label className="label" htmlFor="montant">Montant (FCFA)</label>

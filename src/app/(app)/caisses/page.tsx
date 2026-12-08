@@ -19,20 +19,20 @@ export default async function EnvelopesPage({ searchParams }: { searchParams: Pr
   if (overview.envelopes.length === 0) {
     return (
       <div className="mx-auto max-w-2xl space-y-4">
-        <h1 className="text-xl font-bold">Enveloppes</h1>
+        <h1 className="text-xl font-bold">Caisses</h1>
         <div className="card space-y-3">
           <p>
-            Les enveloppes indiquent <strong>à quoi est destiné</strong> l&apos;argent de votre Wallet. Ce ne sont pas des
-            comptes en plus : le Wallet reste unique, les enveloppes en sont une répartition interne.
+            Les caisses indiquent <strong>à quoi est destiné</strong> l&apos;argent de votre Wallet. Ce ne sont pas des
+            comptes en plus : le Wallet reste unique, les caisses en sont une répartition interne.
           </p>
-          <p className="text-sm text-muted">Enveloppes proposées (vous pourrez les renommer, en ajouter ou en désactiver) :</p>
+          <p className="text-sm text-muted">Caisses proposées (vous pourrez les renommer, en ajouter ou en désactiver) :</p>
           <ul className="space-y-2 text-sm">
             {DEFAULT_ENVELOPES.map((e) => (
               <li key={e.kind}><strong>{e.name}</strong> — {e.description}</li>
             ))}
           </ul>
           <form action={setupEnvelopesAction}>
-            <button type="submit" className="btn-primary">Mettre en place ces enveloppes</button>
+            <button type="submit" className="btn-primary">Mettre en place ces caisses</button>
           </form>
         </div>
       </div>
@@ -46,7 +46,7 @@ export default async function EnvelopesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold">Enveloppes</h1>
+        <h1 className="text-xl font-bold">Caisses</h1>
         <div className="flex gap-2">
           <Link href="/repartition" className="btn-primary">Assistant de répartition</Link>
           <Link href="/repartition/profils" className="btn-secondary">Profils</Link>
@@ -55,17 +55,17 @@ export default async function EnvelopesPage({ searchParams }: { searchParams: Pr
 
       {firstParam(sp.reparti) && (
         <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-pos">
-          Répartition appliquée. Aucun paiement n&apos;a été déclenché : seule l&apos;affectation interne a changé.
+          Répartition appliquée. Aucun paiement n&apos;a été fait : l&apos;argent a seulement été rangé dans les caisses.
         </p>
       )}
 
       <section className="grid gap-3 sm:grid-cols-3" data-testid="allocation-overview">
         <div className="card"><p className="text-sm text-muted">Solde Wallet</p><p className="tabular text-xl font-semibold">{formatFCFA(overview.wallet)}</p></div>
-        <div className="card"><p className="text-sm text-muted">Affecté aux enveloppes</p><p className="tabular text-xl font-semibold">{formatFCFA(overview.allocated)}</p></div>
+        <div className="card"><p className="text-sm text-muted">Mis dans les caisses</p><p className="tabular text-xl font-semibold">{formatFCFA(overview.allocated)}</p></div>
         <div className="card">
-          <p className="text-sm text-muted">Argent libre (non affecté)</p>
+          <p className="text-sm text-muted">Argent non réservé</p>
           <p className={`tabular text-xl font-semibold ${overview.free < 0 ? "text-neg" : "text-pos"}`}>{formatFCFA(overview.free)}</p>
-          {overview.free < 0 && <p className="text-xs text-neg">Les enveloppes dépassent le Wallet : libérez ou corrigez des affectations.</p>}
+          {overview.free < 0 && <p className="text-xs text-neg">Les caisses contiennent plus que le Wallet : reprenez de l&apos;argent d&apos;une caisse.</p>}
         </div>
       </section>
 
@@ -84,7 +84,7 @@ export default async function EnvelopesPage({ searchParams }: { searchParams: Pr
             <li key={e.id} className={`card ${e.active ? "" : "opacity-60"}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <Link href={`/enveloppes/${e.id}`} className="font-semibold hover:underline">{e.name}</Link>
+                  <Link href={`/caisses/${e.id}`} className="font-semibold hover:underline">{e.name}</Link>
                   {!e.active && <Badge className="ml-1 bg-surface text-muted">Désactivée</Badge>}
                   {low && <Badge className="ml-1 bg-red-50 text-neg">Sous le seuil</Badge>}
                   <p className="text-xs text-muted">{e.description}</p>
@@ -100,7 +100,7 @@ export default async function EnvelopesPage({ searchParams }: { searchParams: Pr
       </ul>
 
       <section className="card">
-        <h2 className="mb-3 font-semibold">Affecter, libérer ou transférer</h2>
+        <h2 className="mb-3 font-semibold">Mettre de côté, reprendre ou déplacer</h2>
         <MoveForm envelopes={active.map((e) => ({ id: e.id, name: e.name, balance: e.balance }))} today={today} free={overview.free} />
       </section>
 
@@ -135,7 +135,7 @@ export default async function EnvelopesPage({ searchParams }: { searchParams: Pr
       </section>
 
       <details className="card">
-        <summary className="cursor-pointer font-semibold">+ Nouvelle enveloppe</summary>
+        <summary className="cursor-pointer font-semibold">+ Nouvelle caisse</summary>
         <div className="mt-3"><CreateEnvelopeForm /></div>
       </details>
     </div>

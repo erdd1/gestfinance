@@ -1,6 +1,6 @@
 /**
- * Enveloppes virtuelles, assistant de répartition, objectifs et budgets. Indépendant de Next.js (testable).
- * Toute affectation est limitée à l'argent libre (solde Wallet − enveloppes) : les enveloppes ne
+ * Caisses virtuelles, assistant de répartition, objectifs et budgets. Indépendant de Next.js (testable).
+ * Toute affectation est limitée à l'argent non réservé (solde Wallet − caisses) : les caisses ne
  * représentent jamais de l'argent supplémentaire, et ne deviennent jamais négatives.
  */
 import type { Db } from "@/lib/db";
@@ -44,7 +44,7 @@ function text(value: unknown, max: number): string {
 
 // ---------- Mise en place ----------
 
-/** Crée les enveloppes proposées et un profil de répartition « Standard » (modifiables ensuite). */
+/** Crée les caisses proposées et un profil de répartition « Standard » (modifiables ensuite). */
 export async function setupEnvelopes(db: Db, userId: string) {
   await db.envelope.createMany({
     data: DEFAULT_ENVELOPES.map((e, position) => ({ userId, name: e.name, kind: e.kind, description: e.description, position })),
@@ -61,7 +61,7 @@ export async function setupEnvelopes(db: Db, userId: string) {
   await db.allocationProfile.create({ data: { userId, name: "Standard", isDefault: true, rules: { create: rules } } });
 }
 
-// ---------- Enveloppes ----------
+// ---------- Caisses ----------
 
 export async function listEnvelopes(db: Db, userId: string, includeInactive = false) {
   const [envelopes, sums] = await Promise.all([
@@ -84,9 +84,9 @@ async function freeAmount(db: Db, userId: string) {
 }
 
 async function ownedEnvelope(db: DbClient, userId: string, id: unknown) {
-  if (typeof id !== "string" || !id) throw new EnvelopeError("Choisissez une enveloppe.");
+  if (typeof id !== "string" || !id) throw new EnvelopeError("Choisissez une caisse.");
   const e = await db.envelope.findFirst({ where: { id, userId } });
-  if (!e) throw new EnvelopeError("Enveloppe introuvable.");
+  if (!e) throw new EnvelopeError("Caisse introuvable.");
   return e;
 }
 
@@ -94,7 +94,7 @@ export async function createEnvelope(db: Db, userId: string, input: { name: unkn
   const name = text(input.name, 60);
   if (name.length < 2) throw new EnvelopeError("Nom : 2 caractères minimum.");
   if (await db.envelope.findFirst({ where: { userId, name: { equals: name, mode: "insensitive" } } })) {
-    throw new EnvelopeError("Une enveloppe porte déjà ce nom.");
+    throw new EnvelopeError("Une caisse porte déjà ce nom.");
   }
   const last = await db.envelope.findFirst({ where: { userId }, orderBy: { position: "desc" } });
   return db.envelope.create({
@@ -112,7 +112,7 @@ export async function updateEnvelope(
   const name = text(input.name, 60);
   if (name.length < 2) throw new EnvelopeError("Nom : 2 caractères minimum.");
   if (input.active === false && (await envelopeBalance(db, id)) !== 0) {
-    throw new EnvelopeError("Videz l'enveloppe (libérez ou transférez son solde) avant de la désactiver.");
+    throw new EnvelopeError("Videz la caisse (reprenez ou déplacez son argent) avant de la désactiver.");
   }
   if (input.alertThreshold !== null && input.alertThreshold !== undefined && (!Number.isSafeInteger(input.alertThreshold) || input.alertThreshold < 0)) {
     throw new EnvelopeError("Seuil d'alerte invalide.");
@@ -123,23 +123,23 @@ export async function updateEnvelope(
   });
 }
 
-/** Affecte de l'argent libre à une enveloppe (éventuellement pour un objectif). */
+/** Affecte de l'argent non réservé à une caisse (éventuellement pour un objectif). */
 export async function allocateFree(
   db: Db,
   userId: string,
   input: { envelopeId: unknown; amount: number | null; date: unknown; description?: unknown; goalId?: string | null },
 ) {
   const env = await ownedEnvelope(db, userId, input.envelopeId);
-  if (!env.active) throw new EnvelopeError("Enveloppe désactivée.");
+  if (!env.active) throw new EnvelopeError("Caisse désactivée.");
   const amount = positiveAmount(input.amount);
   const free = await freeAmount(db, userId);
-  if (amount > free) throw new EnvelopeError(`Il n'y a que ${formatFCFA(Math.max(free, 0))} d'argent libre à affecter.`);
+  if (amount > free) throw new EnvelopeError(`Il n'y a que ${formatFCFA(Math.max(free, 0))} d'argent non réservé à mettre de côté.`);
   return db.envelopeMovement.create({
     data: { envelopeId: env.id, amount, kind: "AFFECTATION", date: date(input.date), description: text(input.description, 300), goalId: input.goalId ?? null },
   });
 }
 
-/** Rend de l'argent d'une enveloppe au solde libre. */
+/** Rend de l'argent d'une caisse au solde libre. */
 export async function releaseToFree(
   db: Db,
   userId: string,
@@ -148,23 +148,23 @@ export async function releaseToFree(
   const env = await ownedEnvelope(db, userId, input.envelopeId);
   const amount = positiveAmount(input.amount);
   const balance = await envelopeBalance(db, env.id);
-  if (amount > balance) throw new EnvelopeError(`L'enveloppe ne contient que ${formatFCFA(balance)}.`);
+  if (amount > balance) throw new EnvelopeError(`La caisse ne contient que ${formatFCFA(balance)}.`);
   return db.envelopeMovement.create({
     data: { envelopeId: env.id, amount: -amount, kind: "LIBERATION", date: date(input.date), description: text(input.description, 300), goalId: input.goalId ?? null },
   });
 }
 
-/** Transfert entre enveloppes : ni revenu ni dépense, le solde Wallet ne change pas. */
+/** Transfert entre caisses : ni revenu ni dépense, le solde Wallet ne change pas. */
 export async function transferBetween(db: Db, userId: string, input: { fromId: unknown; toId: unknown; amount: number | null; date: unknown; description?: unknown }) {
   const from = await ownedEnvelope(db, userId, input.fromId);
   const to = await ownedEnvelope(db, userId, input.toId);
-  if (from.id === to.id) throw new EnvelopeError("Choisissez deux enveloppes différentes.");
-  if (!to.active) throw new EnvelopeError("Enveloppe de destination désactivée.");
+  if (from.id === to.id) throw new EnvelopeError("Choisissez deux caisses différentes.");
+  if (!to.active) throw new EnvelopeError("Caisse de destination désactivée.");
   const amount = positiveAmount(input.amount);
   const balance = await envelopeBalance(db, from.id);
   if (amount > balance) throw new EnvelopeError(`« ${from.name} » ne contient que ${formatFCFA(balance)}.`);
   const d = date(input.date);
-  const description = text(input.description, 300) || `Transfert ${from.name} → ${to.name}`;
+  const description = text(input.description, 300) || `Déplacement ${from.name} → ${to.name}`;
   await db.$transaction([
     db.envelopeMovement.create({ data: { envelopeId: from.id, amount: -amount, kind: "TRANSFERT", date: d, description } }),
     db.envelopeMovement.create({ data: { envelopeId: to.id, amount, kind: "TRANSFERT", date: d, description } }),
@@ -238,7 +238,7 @@ export async function listProfiles(db: Db, userId: string) {
 
 // ---------- Assistant de répartition ----------
 
-/** Encaissements du business pas encore répartis (ni refusés), depuis la mise en place des enveloppes. */
+/** Encaissements du business pas encore répartis (ni refusés), depuis la mise en place des caisses. */
 export async function pendingReceipts(db: Db, userId: string) {
   const first = await db.envelope.findFirst({ where: { userId }, orderBy: { createdAt: "asc" } });
   if (!first) return [];
@@ -277,7 +277,7 @@ export async function buildProposal(
 ): Promise<Proposal> {
   const profiles = await listProfiles(db, userId);
   const profile = profiles.find((p) => p.id === input.profileId) ?? profiles.find((p) => p.isDefault) ?? profiles[0];
-  if (!profile) throw new EnvelopeError("Mettez d'abord en place les enveloppes.");
+  if (!profile) throw new EnvelopeError("Mettez d'abord en place les caisses.");
   const envelopes = await listEnvelopes(db, userId);
   const names = new Map(envelopes.map((e) => [e.id, e.name]));
 
@@ -325,7 +325,7 @@ export async function buildProposal(
 
 /**
  * Applique une répartition validée (éventuellement ajustée) par le propriétaire.
- * Aucune répartition ne déclenche de paiement : seuls des mouvements internes d'enveloppes sont créés.
+ * Aucune répartition ne déclenche de paiement : seuls des mouvements internes de caisses sont créés.
  */
 export async function applyAllocation(
   db: Db,
@@ -350,12 +350,12 @@ export async function applyAllocation(
   for (const l of lines) {
     if (!Number.isSafeInteger(l.amount) || l.amount < 0) throw new EnvelopeError("Les montants répartis doivent être des entiers positifs.");
     const env = await ownedEnvelope(db, userId, l.envelopeId);
-    if (!env.active) throw new EnvelopeError(`L'enveloppe « ${env.name} » est désactivée.`);
+    if (!env.active) throw new EnvelopeError(`La caisse « ${env.name} » est désactivée.`);
   }
   const total = lines.reduce((s, l) => s + l.amount, 0);
   if (total > base) throw new EnvelopeError(`Vous répartissez ${formatFCFA(total)} pour ${formatFCFA(base)} reçus.`);
   const free = await freeAmount(db, userId);
-  if (total > free) throw new EnvelopeError(`Il n'y a que ${formatFCFA(Math.max(free, 0))} d'argent libre : impossible de répartir ${formatFCFA(total)}.`);
+  if (total > free) throw new EnvelopeError(`Il n'y a que ${formatFCFA(Math.max(free, 0))} d'argent non réservé : impossible de répartir ${formatFCFA(total)}.`);
   const eng = await engagementsEnvelope(db, userId);
   const reserved = lines.filter((l) => l.envelopeId === eng?.id).reduce((s, l) => s + l.amount, 0);
 
@@ -374,7 +374,7 @@ export async function applyAllocation(
           amount: l.amount,
           kind: "REPARTITION" as const,
           date: d,
-          description: input.transactionId ? "Répartition d'un encaissement" : "Répartition d'argent libre",
+          description: input.transactionId ? "Répartition d'un encaissement" : "Répartition d'argent non réservé",
           transactionId: input.transactionId ?? null,
           orderId: orderId && l.envelopeId === eng?.id ? orderId : null,
         })),
@@ -383,7 +383,7 @@ export async function applyAllocation(
   });
 }
 
-/** Le propriétaire refuse la proposition : l'encaissement reste en argent libre. */
+/** Le propriétaire refuse la proposition : l'encaissement reste en argent non réservé. */
 export async function refuseAllocation(db: Db, userId: string, transactionId: string) {
   const tx = await db.transaction.findFirst({ where: { id: transactionId, userId } });
   if (!tx) throw new EnvelopeError("Encaissement introuvable.");
@@ -393,7 +393,7 @@ export async function refuseAllocation(db: Db, userId: string, transactionId: st
   return db.allocation.create({ data: { userId, sourceTransactionId: tx.id, baseAmount: tx.amount, date: tx.date, status: "REFUSEE" } });
 }
 
-/** Annule une répartition : retire des enveloppes ce qui y avait été mis (dans la limite de leur solde). */
+/** Annule une répartition : retire des caisses ce qui y avait été mis (dans la limite de leur solde). */
 export async function cancelAllocation(db: Db, userId: string, allocationId: string) {
   const a = await db.allocation.findFirst({ where: { id: allocationId, userId }, include: { movements: true } });
   if (!a) throw new EnvelopeError("Répartition introuvable.");
@@ -435,7 +435,7 @@ export async function updateGoal(db: Db, userId: string, id: string, input: Goal
   if (!g) throw new EnvelopeError("Objectif introuvable.");
   const data = await goalData(db, userId, input);
   if (data.envelopeId !== g.envelopeId && (await goalSaved(db, id)) !== 0) {
-    throw new EnvelopeError("Impossible de changer d'enveloppe : de l'argent est déjà mis de côté pour cet objectif.");
+    throw new EnvelopeError("Impossible de changer de caisse : de l'argent est déjà mis de côté pour cet objectif.");
   }
   return db.goal.update({ where: { id }, data });
 }
@@ -451,7 +451,7 @@ async function goalSaved(db: DbClient, goalId: string) {
   return agg._sum.amount ?? 0;
 }
 
-/** Contribution manuelle : de l'argent libre est mis de côté dans l'enveloppe de l'objectif. */
+/** Contribution manuelle : de l'argent non réservé est mis de côté dans la caisse de l'objectif. */
 export async function contributeToGoal(db: Db, userId: string, goalId: string, input: { amount: number | null; date: unknown }) {
   const g = await db.goal.findFirst({ where: { id: goalId, userId } });
   if (!g) throw new EnvelopeError("Objectif introuvable.");

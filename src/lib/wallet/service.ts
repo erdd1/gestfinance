@@ -139,7 +139,7 @@ async function reverseInside(tx: DbClient, userId: string, txId: string) {
   if (!original) throw new WalletError("Opération introuvable.");
   if (original.kind === "REVERSAL") throw new WalletError("Une annulation ne peut pas être annulée.");
   if (original.reversedBy) throw new WalletError("Cette opération est déjà annulée.");
-  // Les enveloppes suivent : l'argent prélevé y revient, la répartition déclenchée est retirée.
+  // Les caisses suivent : l'argent prélevé y revient, la répartition déclenchée est retirée.
   await reverseEnvelopeEffects(tx, original.id);
   return tx.transaction.create({
     data: {
@@ -194,7 +194,7 @@ export async function correctTransaction(
         orderChargeId: original.orderChargeId,
       },
     });
-    // Une dépense payée depuis une enveloppe y reste prélevée, au nouveau montant.
+    // Une dépense payée depuis une caisse y reste prélevée, au nouveau montant.
     for (const w of withdrawals) {
       await withdrawForExpense(tx, userId, {
         envelopeId: w.envelopeId,

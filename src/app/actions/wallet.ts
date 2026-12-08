@@ -57,7 +57,7 @@ export async function addTransactionAction(_prev: FormState, fd: FormData): Prom
   const { userId } = await requireUser();
   const direction = field(fd, "direction") === "OUT" ? "OUT" : "IN";
   const envelopeId = direction === "OUT" ? field(fd, "envelopeId") : "";
-  // Saisie et prélèvement éventuel sur une enveloppe : enregistrés ensemble, ou pas du tout.
+  // Saisie et prélèvement éventuel sur une caisse : enregistrés ensemble, ou pas du tout.
   const result = await run(() =>
     prisma.$transaction(async (tx) => {
       const t = await addTransaction(tx, userId, {

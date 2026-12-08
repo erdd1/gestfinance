@@ -58,7 +58,7 @@ Salaire (SALAIRE) ; Autre revenu ; Internet, Transport, Matériel, Publicité, S
 - Solde Wallet = solde d'ouverture + Σ entrées − Σ sorties (annulations incluses, qui se compensent).
 - Totaux d'une période : somme par groupe des opérations dont la date est dans la période, en
   comptant les annulations en négatif dans le groupe de l'opération annulée.
-- Résultat estimé du business (vision trésorerie) = REVENU_PRO − DEPENSE_PRO. Salaire, retraits et
+- Bénéfice du business (vision trésorerie) = REVENU_PRO − DEPENSE_PRO. Salaire, retraits et
   ouverture exclus. Libellé « avant impôts ».
 - Comparaison : même calcul sur la période précédente de même durée.
 - Montants : entiers, 1 ≤ montant ≤ 1 000 000 000 par opération ; affichage `1 250 000 FCFA`.
@@ -80,7 +80,7 @@ Salaire (SALAIRE) ; Autre revenu ; Internet, Transport, Matériel, Publicité, S
    QR code TOTP + confirmation d'un code → affichage des 10 codes de secours → solde d'ouverture.
 2. **Connexion** : e-mail + mot de passe, puis code à 6 chiffres.
 3. **Tableau de bord** : solde Wallet, solde d'ouverture, revenus pro / salaire / autres,
-   dépenses pro / retraits / autres, résultat estimé, comparaison avec la période précédente,
+   dépenses pro / retraits / autres, bénéfice du business, comparaison avec la période précédente,
    filtre mois / trimestre / année / personnalisé.
 4. **Opérations** : liste filtrable, ajout d'entrée / de sortie, annulation et correction tracées.
 5. **Catégories** : création, renommage, désactivation.

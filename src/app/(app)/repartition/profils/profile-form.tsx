@@ -31,7 +31,7 @@ export function ProfileForm({ envelopes, profile }: { envelopes: Env[]; profile?
       </div>
       <p className="text-xs text-muted">
         Les règles s&apos;appliquent de haut en bas, après la réserve pour charges. Un pourcentage porte sur la somme restant après
-        cette réserve ; un montant fixe est pris tel quel. Ce qui n&apos;est pas réparti reste en argent libre.
+        cette réserve ; un montant fixe est pris tel quel. Ce qui n&apos;est pas réparti reste en argent non réservé.
       </p>
       <ul className="divide-y divide-line">
         {envelopes.map((e, i) => (
@@ -51,7 +51,7 @@ export function ProfileForm({ envelopes, profile }: { envelopes: Env[]; profile?
         ))}
       </ul>
       <p className={`text-sm ${percentTotal > 100 ? "text-neg" : "text-muted"}`} data-testid="percent-total">
-        Total des pourcentages : <strong>{percentTotal} %</strong>{percentTotal < 100 && " — le reste demeure en argent libre"}
+        Total des pourcentages : <strong>{percentTotal} %</strong>{percentTotal < 100 && " — le reste demeure en argent non réservé"}
       </p>
       <FormMessage state={state} />
       <SubmitButton className="btn-primary">{profile ? "Enregistrer le profil" : "Créer le profil"}</SubmitButton>

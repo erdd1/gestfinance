@@ -9,7 +9,7 @@ const ITEMS = [
   { href: "/retours", label: "Retours clients", hint: "Satisfaction, réclamations, actions d'amélioration" },
   { href: "/bilans", label: "Bilans mensuels", hint: "Synthèse de chaque mois, points positifs et risques" },
   { href: "/notifications", label: "Notifications", hint: "Alertes : retards, budgets, réserves, relances" },
-  { href: "/repartition", label: "Assistant de répartition", hint: "Répartir les encaissements entre les enveloppes" },
+  { href: "/repartition", label: "Assistant de répartition", hint: "Répartir les encaissements entre les caisses" },
   { href: "/catalogue", label: "Catalogue", hint: "Prestations et produits, prix indicatifs, modèles d'étapes" },
   { href: "/categories", label: "Catégories", hint: "Catégories d'entrées et de sorties" },
   { href: "/parametres", label: "Paramètres", hint: "Solde d'ouverture, sécurité, journal" },

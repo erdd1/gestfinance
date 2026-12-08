@@ -6,7 +6,7 @@ Enveloppes virtuelles, assistant de répartition, objectifs financiers, budgets.
 
 - Le Wallet reste unique. Une enveloppe indique **à quoi est destinée** une partie de son solde.
 - Solde d'une enveloppe = somme de ses mouvements (`EnvelopeMovement`, montants signés, jamais modifiés).
-- **Argent libre = solde Wallet − total des enveloppes.** Toute affectation est limitée à l'argent libre ;
+- **Argent non réservé = solde Wallet − total des enveloppes.** Toute affectation est limitée à l'argent non réservé ;
   une enveloppe ne devient jamais négative.
 - Transfert entre enveloppes : ni revenu ni dépense, le solde Wallet ne change pas.
 - Enveloppes proposées (modifiables) : Charges / engagements, Fonctionnement, Sécurité, Épargne,
@@ -32,7 +32,7 @@ Enveloppes virtuelles, assistant de répartition, objectifs financiers, budgets.
 ## Liens avec le Wallet et les commandes
 
 - Une sortie peut être **payée depuis une enveloppe** (imprévu, etc.) : prélèvement au plus du solde de
-  l'enveloppe, le reste vient de l'argent libre.
+  l'enveloppe, le reste vient de l'argent non réservé.
 - Payer une **charge de commande** consomme d'abord la réserve de cette commande.
 - **Annuler** une opération Wallet annule aussi ses prélèvements (l'argent revient dans l'enveloppe) et la
   répartition qu'elle avait déclenchée. **Corriger** une dépense reprend son prélèvement au nouveau montant.

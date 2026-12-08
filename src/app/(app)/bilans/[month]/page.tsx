@@ -49,7 +49,7 @@ export default async function BilanPage({ params }: { params: Promise<{ month: s
       </section>
 
       <section className="grid gap-3 sm:grid-cols-3">
-        <div className="card"><p className="text-sm text-muted">Résultat estimé du business</p><p className={`tabular text-2xl font-semibold ${c.businessResult < 0 ? "text-neg" : "text-pos"}`}>{formatFCFA(c.businessResult)}</p><Delta cur={c.businessResult} prev={p.businessResult} /></div>
+        <div className="card"><p className="text-sm text-muted">Bénéfice du business</p><p className={`tabular text-2xl font-semibold ${c.businessResult < 0 ? "text-neg" : "text-pos"}`}>{formatFCFA(c.businessResult)}</p><Delta cur={c.businessResult} prev={p.businessResult} /></div>
         <div className="card"><p className="text-sm text-muted">Total des entrées</p><p className="tabular text-2xl font-semibold">{formatFCFA(c.totalIn)}</p><Delta cur={c.totalIn} prev={p.totalIn} /></div>
         <div className="card"><p className="text-sm text-muted">Total des sorties</p><p className="tabular text-2xl font-semibold">{formatFCFA(c.totalOut)}</p><Delta cur={c.totalOut} prev={p.totalOut} invert /></div>
       </section>
@@ -87,8 +87,8 @@ export default async function BilanPage({ params }: { params: Promise<{ month: s
 
       <section className="grid gap-3 md:grid-cols-2">
         <div className="card text-sm">
-          <h2 className="mb-2 font-semibold">Épargne et enveloppes</h2>
-          {d.envelopes.length === 0 ? <p className="text-muted">Aucune enveloppe utilisée.</p> : (
+          <h2 className="mb-2 font-semibold">Épargne et caisses</h2>
+          {d.envelopes.length === 0 ? <p className="text-muted">Aucune caisse utilisée.</p> : (
             <ul className="space-y-1">{d.envelopes.map((e) => (
               <li key={e.name} className="flex justify-between gap-2"><span>{e.name}</span><span className="tabular">{formatFCFA(e.endBalance)} <span className={e.change < 0 ? "text-neg" : "text-pos"}>({e.change >= 0 ? "+" : ""}{formatFCFA(e.change)})</span></span></li>
             ))}</ul>

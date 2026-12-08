@@ -1,6 +1,6 @@
 /**
- * Effets d'une annulation d'opération Wallet sur les enveloppes (appelé par le service Wallet).
- * Module séparé pour éviter une dépendance circulaire entre Wallet et enveloppes.
+ * Effets d'une annulation d'opération Wallet sur les caisses (appelé par le service Wallet).
+ * Module séparé pour éviter une dépendance circulaire entre Wallet et caisses.
  */
 import type { DbClient } from "@/lib/wallet/service";
 
@@ -10,8 +10,8 @@ export async function envelopeBalance(db: DbClient, envelopeId: string): Promise
 }
 
 /**
- * Annule un mouvement : remet l'argent prélevé dans l'enveloppe, ou retire ce qui avait été affecté
- * (dans la limite du solde de l'enveloppe, qui ne devient jamais négatif).
+ * Annule un mouvement : remet l'argent prélevé dans la caisse, ou retire ce qui avait été affecté
+ * (dans la limite du solde de la caisse, qui ne devient jamais négatif).
  */
 export async function reverseMovement(db: DbClient, movementId: string, description: string) {
   const m = await db.envelopeMovement.findUniqueOrThrow({ where: { id: movementId }, include: { reversedBy: true } });
@@ -44,8 +44,8 @@ export async function reverseEnvelopeEffects(db: DbClient, transactionId: string
 }
 
 /**
- * Paie une dépense depuis une enveloppe : prélève au plus le solde de l'enveloppe
- * (le reste éventuel est payé avec l'argent libre). Retourne le montant prélevé.
+ * Paie une dépense depuis une caisse : prélève au plus le solde de la caisse
+ * (le reste éventuel est payé avec l'argent non réservé). Retourne le montant prélevé.
  */
 export async function withdrawForExpense(
   db: DbClient,
@@ -53,7 +53,7 @@ export async function withdrawForExpense(
   input: { envelopeId: string; transactionId: string; amount: number; date: Date; description: string; orderId?: string | null; maxFromOrderReserve?: boolean },
 ): Promise<number> {
   const env = await db.envelope.findFirst({ where: { id: input.envelopeId, userId } });
-  if (!env) throw new Error("Enveloppe introuvable.");
+  if (!env) throw new Error("Caisse introuvable.");
   let available = Math.max(await envelopeBalance(db, env.id), 0);
   if (input.orderId && input.maxFromOrderReserve) available = Math.min(available, await orderReserve(db, input.orderId));
   const taken = Math.min(input.amount, available);

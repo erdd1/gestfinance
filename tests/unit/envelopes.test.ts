@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ENVELOPES, budgetStatus, chargeReserve, goalProgress, proposeAllocation, unallocated, validateRules } from "@/lib/envelopes/calc";
 
-describe("argent libre", () => {
+describe("argent non réservé", () => {
   it("libre = solde Wallet − enveloppes", () => {
     expect(unallocated(500000, [100000, 50000])).toBe(350000);
   });

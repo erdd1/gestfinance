@@ -50,14 +50,14 @@ indicateur de santé financière, application installable (PWA).
 - Généré le 1er du mois pour le mois écoulé (rattrapage des 3 derniers mois si besoin), figé en base,
   puis notifié. Le mois en cours est consultable en version provisoire.
 - Contenu : revenus du business par activité et salaire séparés, entrées et sorties, dépenses pro,
-  charges directes, retraits personnels, résultat estimé (méthode indiquée), épargne et enveloppes,
+  charges directes, retraits personnels, bénéfice du business (méthode indiquée), épargne et enveloppes,
   objectifs, créances et retards, comparaison avec le mois précédent, budgets dépassés, coûts anormaux,
   et un **résumé en langage simple** (points positifs, points à surveiller).
 
 ## Indicateur de santé financière
 
 Six critères affichés avec leur explication (🟢 / 🟠 / 🔴) :
-trésorerie libre vs sorties mensuelles moyennes, charges à venir couvertes, paiements clients en retard,
+argent non réservé vs sorties mensuelles moyennes, charges à venir couvertes, paiements clients en retard,
 budgets dépassés, résultat sur 90 jours, tendance des revenus.
 **Stable** : aucun rouge et au plus un orange · **À surveiller** : un rouge ou deux oranges ·
 **Fragile** : deux rouges ou plus, ou enveloppes supérieures au Wallet.
