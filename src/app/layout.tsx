@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+// Toutes les pages sont calculées à chaque visite : rien ne doit être figé à la compilation.
+// (Sans cela, la page de connexion était pré-générée avec l'état de la base au moment du build,
+// par exemple « aucun compte » → redirection permanente vers la configuration.)
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "CyFinances",
   description: "Mon business et mes finances, au même endroit",
