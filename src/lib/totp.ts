@@ -91,7 +91,7 @@ export function verifyTotp(
   return null;
 }
 
-export function otpauthUri(secretB32: string, accountEmail: string, issuer = "Gestion Perso"): string {
+export function otpauthUri(secretB32: string, accountEmail: string, issuer = "CyFinances"): string {
   const label = encodeURIComponent(`${issuer}:${accountEmail}`);
   const params = new URLSearchParams({
     secret: secretB32,

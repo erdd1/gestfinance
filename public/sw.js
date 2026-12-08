@@ -5,7 +5,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
-  let data = { title: "Gestion Perso", body: "", link: "/" };
+  let data = { title: "CyFinances", body: "", link: "/" };
   try {
     if (event.data) data = { ...data, ...event.data.json() };
   } catch {

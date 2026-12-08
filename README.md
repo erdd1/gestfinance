@@ -1,4 +1,6 @@
-# Gestion Perso
+# CyFinances
+
+<img src="public/logo.svg" alt="Logo CyFinances" width="96" height="96">
 
 Application web personnelle de gestion du business et des finances (FCFA).
 

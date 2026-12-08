@@ -23,7 +23,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <ServiceWorkerRegister />
       <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <span className="font-bold text-ink">Gestion Perso</span>
+          <Link href="/" className="flex items-center gap-2 font-bold text-ink">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8" />
+            CyFinances
+          </Link>
           <nav className="hidden lg:block" aria-label="Navigation principale">
             <NavLinks variant="top" />
           </nav>

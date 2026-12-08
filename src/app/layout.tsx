@@ -2,11 +2,17 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Gestion Perso",
-  description: "Gestion personnelle du business et des finances",
+  title: "CyFinances",
+  description: "Mon business et mes finances, au même endroit",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Gestion", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png", icon: "/icons/icon-192.png" },
+  appleWebApp: { capable: true, title: "CyFinances", statusBarStyle: "default" },
+  icons: {
+    icon: [
+      { url: "/logo.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {

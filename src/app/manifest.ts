@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Gestion Perso",
-    short_name: "Gestion",
-    description: "Gestion personnelle du business et des finances",
+    name: "CyFinances",
+    short_name: "CyFinances",
+    description: "Mon business et mes finances, au même endroit",
     start_url: "/",
     scope: "/",
     display: "standalone",

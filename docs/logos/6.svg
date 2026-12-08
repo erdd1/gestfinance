@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7b500"/><stop offset="1" stop-color="#e08e00"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<text x="256" y="330" text-anchor="middle" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="230" fill="#14213d" letter-spacing="-12">Cy</text>
+<rect x="150" y="370" width="212" height="18" rx="9" fill="#14213d" opacity=".85"/></svg>
