@@ -16,6 +16,10 @@ export const SESSION_MAX_MS = 7 * 24 * 60 * 60_000;
 /** Application installée sur l'écran d'accueil : session glissante de 400 jours (maximum accepté par les navigateurs pour un cookie). */
 export const APP_SESSION_MS = 400 * 24 * 60 * 60_000;
 export const BACKUP_CODE_COUNT = 10;
+/** Application installée avec code PIN : verrouillage après 12 h d'affilée sans ouverture. */
+export const PIN_IDLE_MS = 12 * 60 * 60_000;
+/** Au-delà de 5 codes PIN faux, la session est fermée : reconnexion complète (mot de passe + code). */
+export const PIN_MAX_FAILURES = 5;
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -82,6 +86,7 @@ export async function createSession(db: Db, userId: string, mfaVerified: boolean
 export type SessionCheck =
   | { status: "none" }
   | { status: "pending"; sessionId: string; userId: string }
+  | { status: "locked"; sessionId: string; userId: string }
   | { status: "active"; sessionId: string; userId: string; email: string; installedApp: boolean };
 
 /**
@@ -93,7 +98,7 @@ export async function checkSession(db: Db, token: string | undefined, now = new 
   if (!token) return { status: "none" };
   const session = await db.session.findUnique({
     where: { tokenHash: sha256(token) },
-    include: { user: { select: { email: true, sessionIdleMinutes: true } } },
+    include: { user: { select: { email: true, sessionIdleMinutes: true, pinHash: true } } },
   });
   if (!session) return { status: "none" };
   const idleMs = session.user.sessionIdleMinutes * 60_000;
@@ -104,6 +109,14 @@ export async function checkSession(db: Db, token: string | undefined, now = new 
     return { status: "none" };
   }
   if (!session.mfaVerified) return { status: "pending", sessionId: session.id, userId: session.userId };
+  // Application installée protégée par un code PIN : verrouillée après 12 h sans ouverture.
+  if (session.installedApp && session.user.pinHash) {
+    if (session.pinLocked) return { status: "locked", sessionId: session.id, userId: session.userId };
+    if (now.getTime() - session.lastSeenAt.getTime() > PIN_IDLE_MS) {
+      await db.session.update({ where: { id: session.id }, data: { pinLocked: true } });
+      return { status: "locked", sessionId: session.id, userId: session.userId };
+    }
+  }
   if (now.getTime() - session.lastSeenAt.getTime() > 60_000) {
     await db.session.update({
       where: { id: session.id },
@@ -173,4 +186,48 @@ export async function verifySecondFactor(
 export async function passwordCheckTiming(password: string, hash: string | null): Promise<boolean> {
   const ok = await verifyPassword(password, hash ?? getDummyHash());
   return hash !== null && ok;
+}
+
+// ---------- Code PIN (application installée) ----------
+
+export function validatePin(pin: string, confirm: string): string {
+  if (!/^\d{4}$/.test(pin)) throw new Error("Le code PIN doit contenir exactement 4 chiffres.");
+  if (pin !== confirm) throw new Error("Les deux codes PIN ne sont pas identiques.");
+  if (/^(\d)\1{3}$/.test(pin) || ["0123", "1234", "2345", "3456", "4567", "5678", "6789", "9876", "4321"].includes(pin)) {
+    throw new Error("Code trop facile à deviner : évitez 1234, 0000 et les suites.");
+  }
+  return pin;
+}
+
+export async function setPin(db: Db, userId: string, pin: string, confirm: string) {
+  validatePin(pin, confirm);
+  await db.user.update({ where: { id: userId }, data: { pinHash: await bcrypt.hash(pin, 10) } });
+}
+
+export async function clearPin(db: Db, userId: string) {
+  await db.user.update({ where: { id: userId }, data: { pinHash: null } });
+  await db.session.updateMany({ where: { userId }, data: { pinLocked: false, pinFailures: 0 } });
+}
+
+export type UnlockResult = { status: "ok" } | { status: "wrong"; remaining: number } | { status: "ended" };
+
+/** Déverrouille une session avec le code PIN ; ferme la session après trop d'erreurs. */
+export async function unlockWithPin(db: Db, sessionId: string, pin: string, now = new Date()): Promise<UnlockResult> {
+  const session = await db.session.findUnique({ where: { id: sessionId }, include: { user: { select: { pinHash: true } } } });
+  if (!session) return { status: "ended" };
+  if (!session.user.pinHash) {
+    await db.session.update({ where: { id: sessionId }, data: { pinLocked: false, pinFailures: 0, lastSeenAt: now } });
+    return { status: "ok" };
+  }
+  if (/^\d{4}$/.test(pin) && (await bcrypt.compare(pin, session.user.pinHash))) {
+    await db.session.update({ where: { id: sessionId }, data: { pinLocked: false, pinFailures: 0, lastSeenAt: now } });
+    return { status: "ok" };
+  }
+  const failures = session.pinFailures + 1;
+  if (failures >= PIN_MAX_FAILURES) {
+    await db.session.delete({ where: { id: sessionId } }).catch(() => {});
+    return { status: "ended" };
+  }
+  await db.session.update({ where: { id: sessionId }, data: { pinFailures: failures } });
+  return { status: "wrong", remaining: PIN_MAX_FAILURES - failures };
 }

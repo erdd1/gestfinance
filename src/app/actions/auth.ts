@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { isLockedOut, logEvent, passwordCheckTiming, verifySecondFactor } from "@/lib/auth/core";
+import { isLockedOut, logEvent, passwordCheckTiming, unlockWithPin, verifySecondFactor } from "@/lib/auth/core";
 import { clientIp, endSession, readSession, startSession } from "@/lib/auth/session";
 import type { FormState } from "@/components/form";
 
@@ -68,4 +68,24 @@ export async function logoutAction() {
   }
   await endSession();
   redirect("/connexion");
+}
+
+// ---------- Déverrouillage par code PIN (application installée) ----------
+
+export async function unlockPinAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await readSession();
+  if (session.status === "active") redirect("/");
+  if (session.status !== "locked") redirect("/connexion");
+  const ip = await clientIp();
+  const result = await unlockWithPin(prisma, session.sessionId, String(formData.get("pin") ?? "").trim());
+  if (result.status === "ok") {
+    await logEvent(prisma, "PIN_UNLOCKED", { userId: session.userId, ip });
+    redirect("/");
+  }
+  await logEvent(prisma, "PIN_FAILED", { userId: session.userId, ip, detail: result.status === "ended" ? "session fermée" : undefined });
+  if (result.status === "ended") {
+    await endSession();
+    redirect("/connexion");
+  }
+  return { error: `Code PIN incorrect. Encore ${result.remaining} essai(s) avant de devoir vous reconnecter.` };
 }

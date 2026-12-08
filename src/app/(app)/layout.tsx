@@ -8,6 +8,7 @@ import { pushNotifications, syncIfStale, unreadCount } from "@/lib/pilotage/aler
 import { logoutAction } from "@/app/actions/auth";
 import { NavLinks } from "@/components/nav";
 import { ServiceWorkerRegister } from "@/components/sw-register";
+import { ResumeCheck } from "@/components/resume-check";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { userId, email } = await requireUser();
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-dvh pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
       <ServiceWorkerRegister />
+      <ResumeCheck />
       <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Link href="/" className="flex items-center gap-2 font-bold text-ink">

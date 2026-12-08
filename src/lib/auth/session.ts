@@ -39,6 +39,7 @@ export async function readSession() {
 /** À appeler en tête de chaque page et action protégée. Redirige vers la connexion sinon. */
 export async function requireUser(): Promise<{ userId: string; email: string }> {
   const s = await readSession();
+  if (s.status === "locked") redirect("/verrou");
   if (s.status !== "active") redirect("/connexion");
   return { userId: s.userId, email: s.email };
 }

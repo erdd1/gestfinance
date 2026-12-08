@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { clientIp, requireUser } from "@/lib/auth/session";
-import { logEvent, replaceBackupCodes, verifySecondFactor } from "@/lib/auth/core";
+import { clearPin, logEvent, replaceBackupCodes, setPin, validatePin, verifySecondFactor } from "@/lib/auth/core";
 import { withdrawForExpense } from "@/lib/envelopes/effects";
 import { parseAmount } from "@/lib/money";
 import {
@@ -169,4 +169,42 @@ export async function regenerateBackupCodesAction(_prev: CodesState, fd: FormDat
   const codes = await replaceBackupCodes(prisma, userId);
   await logEvent(prisma, "BACKUP_CODES_REGENERATED", { userId, ip });
   return { codes };
+}
+
+// ---------- Code PIN de l'application installée ----------
+
+/** Active ou change le code PIN : exige le code Google Authenticator. */
+export async function setPinAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { userId } = await requireUser();
+  const ip = await clientIp();
+  const pin = field(fd, "pin").trim();
+  const confirm = field(fd, "confirm").trim();
+  // Le code PIN est vérifié d'abord : un code trop simple ne consomme pas le code Google Authenticator.
+  try {
+    validatePin(pin, confirm);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  if (!(await verifySecondFactor(prisma, userId, field(fd, "code").trim()))) {
+    await logEvent(prisma, "MFA_FAILED", { userId, ip, detail: "code PIN" });
+    return { error: "Code Google Authenticator incorrect ou déjà utilisé." };
+  }
+  await setPin(prisma, userId, pin, confirm);
+  await logEvent(prisma, "PIN_ENABLED", { userId, ip });
+  revalidatePath("/parametres");
+  return { ok: "Code PIN enregistré. L'application installée le demandera après 12 h sans ouverture." };
+}
+
+/** Désactive le code PIN : exige le code Google Authenticator. */
+export async function disablePinAction(_prev: FormState, fd: FormData): Promise<FormState> {
+  const { userId } = await requireUser();
+  const ip = await clientIp();
+  if (!(await verifySecondFactor(prisma, userId, field(fd, "code").trim()))) {
+    await logEvent(prisma, "MFA_FAILED", { userId, ip, detail: "désactivation du code PIN" });
+    return { error: "Code Google Authenticator incorrect ou déjà utilisé." };
+  }
+  await clearPin(prisma, userId);
+  await logEvent(prisma, "PIN_DISABLED", { userId, ip });
+  revalidatePath("/parametres");
+  return { ok: "Code PIN désactivé." };
 }

@@ -15,6 +15,8 @@ model User {
   totpEnabled        Boolean  @default(false)
   totpLastStep       Int      @default(0)
   sessionIdleMinutes Int      @default(5)
+  /// Code PIN à 4 chiffres (hash) de l'application installée ; null = désactivé.
+  pinHash            String?
   /// Calendrier de relance par défaut après une prestation (jours après la livraison).
   followUpDays       Int[]    @default([2, 7, 30, 60])
   lastAlertSyncAt    DateTime?
@@ -58,6 +60,9 @@ model Session {
   mfaVerified Boolean  @default(false)
   /// Ouverte depuis l'application installée sur l'écran d'accueil : pas d'expiration par inactivité.
   installedApp Boolean @default(false)
+  /// Application installée verrouillée par le code PIN (après 12 h sans ouverture).
+  pinLocked   Boolean  @default(false)
+  pinFailures Int      @default(0)
   createdAt   DateTime @default(now())
   lastSeenAt  DateTime @default(now())
   expiresAt   DateTime
@@ -81,6 +86,10 @@ enum SecurityEventType {
   TRANSACTION_REVERSED
   TRANSACTION_CORRECTED
   SETTINGS_CHANGED
+  PIN_ENABLED
+  PIN_DISABLED
+  PIN_UNLOCKED
+  PIN_FAILED
 }
 
 model SecurityEvent {

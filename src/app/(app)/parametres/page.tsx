@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { formatFCFA } from "@/lib/money";
 import { formatDateFr } from "@/lib/periods";
 import { getOpening } from "@/lib/wallet/service";
-import { BackupCodesForm, IdleForm, OpeningForm } from "./forms";
+import { BackupCodesForm, IdleForm, OpeningForm, PinSettings } from "./forms";
 import { PushSettings } from "@/components/push-settings";
 import { FollowUpDaysForm } from "@/components/follow-up-days-form";
 import { pushConfig } from "@/lib/pilotage/alerts";
@@ -24,6 +24,10 @@ const EVENT_LABELS: Record<string, string> = {
   TRANSACTION_REVERSED: "Opération annulée",
   TRANSACTION_CORRECTED: "Opération corrigée",
   SETTINGS_CHANGED: "Paramètres modifiés",
+  PIN_ENABLED: "Code PIN activé ou changé",
+  PIN_DISABLED: "Code PIN désactivé",
+  PIN_UNLOCKED: "Application déverrouillée par code PIN",
+  PIN_FAILED: "Code PIN incorrect",
 };
 
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Douala" });
@@ -31,7 +35,7 @@ const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyl
 export default async function ParametresPage() {
   const { userId, email } = await requireUser();
   const [user, opening, remaining, events] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionIdleMinutes: true, followUpDays: true, _count: { select: { pushSubscriptions: true } } } }),
+    prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { sessionIdleMinutes: true, followUpDays: true, pinHash: true, _count: { select: { pushSubscriptions: true } } } }),
     getOpening(prisma, userId),
     prisma.backupCode.count({ where: { userId, usedAt: null } }),
     prisma.securityEvent.findMany({
@@ -71,6 +75,10 @@ export default async function ParametresPage() {
         <h2 className="font-semibold">Sécurité</h2>
         <IdleForm minutes={user.sessionIdleMinutes} />
         <div className="border-t border-line pt-3">
+          <h3 className="font-medium">Code PIN de l&apos;application</h3>
+          <PinSettings key={user.pinHash ? "on" : "off"} enabled={Boolean(user.pinHash)} />
+        </div>
+        <div className="border-t border-line pt-3">
           <h3 className="font-medium">Codes de secours</h3>
           <p className="mb-2 text-sm text-muted">
             Il vous reste <strong data-testid="backup-remaining">{remaining}</strong> code(s) inutilisé(s). En générer de nouveaux
@@ -85,7 +93,7 @@ export default async function ParametresPage() {
         <ul className="divide-y divide-line text-sm" data-testid="security-log">
           {events.map((e) => (
             <li key={e.id} className="flex flex-wrap justify-between gap-x-3 py-2">
-              <span className={e.type.includes("FAILED") || e.type.includes("BLOCKED") ? "text-neg" : ""}>
+              <span className={e.type.endsWith("FAILED") || e.type.includes("BLOCKED") ? "text-neg" : ""}>
                 {EVENT_LABELS[e.type] ?? e.type}
                 {e.detail && <span className="text-muted"> — {e.detail}</span>}
               </span>

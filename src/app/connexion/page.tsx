@@ -6,6 +6,7 @@ import { PasswordForm, SecondFactorForm } from "./forms";
 export default async function ConnexionPage() {
   const session = await readSession();
   if (session.status === "active") redirect("/");
+  if (session.status === "locked") redirect("/verrou");
 
   return (
     <AuthShell title="Connexion">
