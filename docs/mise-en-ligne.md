@@ -30,20 +30,28 @@ projet (exclu de git, à ne jamais partager). Deux valeurs sont à compléter : 
 2. **Add New… → Project** → importer le dépôt **erdd1/gestfinance**
    (si Vercel ne le voit pas : « Adjust GitHub App Permissions » et autoriser ce dépôt).
 3. Framework : **Next.js** (détecté automatiquement). Ne rien changer aux commandes de build.
-4. Ouvrir **Environment Variables** et ajouter les 7 variables de `.env.secrets-production`
+4. Ouvrir **Environment Variables** et ajouter les variables de `.env.secrets-production`
    (astuce : copier tout le contenu du fichier et le coller dans le premier champ « Key » : Vercel les
    remplit toutes d'un coup) :
-   `DATABASE_URL`, `SETUP_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`.
+   `DATABASE_URL`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`.
 5. Cliquer **Deploy**. À chaque déploiement, la base est mise à jour automatiquement
    (`prisma migrate deploy` est lancé avant la compilation).
 
-## 3. Créer ton compte sur le site en ligne
+## 3. Créer ton compte (script, depuis ton ordinateur)
 
-1. Ouvrir l'adresse donnée par Vercel (ex. `https://gestfinance.vercel.app`).
-2. Saisir le **jeton de configuration** (`SETUP_TOKEN` du fichier), ton e-mail et un mot de passe.
-3. Scanner le QR code avec **Google Authenticator** sur ton téléphone, saisir le code.
-4. **Noter les 10 codes de secours** en lieu sûr (papier, gestionnaire de mots de passe).
-5. Saisir ton **vrai solde d'ouverture** : la base en ligne est vide, les données de test restent sur ton ordinateur.
+Le site n'a **pas de formulaire d'inscription** : seulement la connexion. Le compte unique se crée
+une fois, dans le terminal, avec la base en ligne (`DATABASE_URL` de `.env.secrets-production`) :
+
+```bash
+npx tsx scripts/creer-compte.mts --env .env.secrets-production
+```
+
+1. Taper `oui`, puis ton e-mail et ton mot de passe (12 caractères minimum, il ne s'affiche pas).
+2. Scanner le QR code affiché dans le terminal avec **Google Authenticator**, saisir le code à 6 chiffres.
+3. **Noter les 10 codes de secours** affichés en lieu sûr (ils ne seront plus montrés).
+4. Se connecter sur le site, puis saisir ton **vrai solde d'ouverture** (demandé à la première connexion).
+
+Le script refuse de s'exécuter si un compte existe déjà.
 
 ## 4. Installer l'application sur le téléphone
 

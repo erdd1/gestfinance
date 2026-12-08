@@ -76,8 +76,9 @@ Salaire (SALAIRE) ; Autre revenu ; Internet, Transport, Matériel, Publicité, S
 
 ## 6. Écrans
 
-1. **Configuration initiale** (uniquement si aucun compte) : e-mail, mot de passe →
-   QR code TOTP + confirmation d'un code → affichage des 10 codes de secours → solde d'ouverture.
+1. **Création du compte** : pas d'inscription sur le site. Le script `scripts/creer-compte.mts`
+   (e-mail, mot de passe, QR code TOTP + code, 10 codes de secours) crée le compte unique ; à la première
+   connexion, l'écran « Bienvenue » demande le solde d'ouverture.
 2. **Connexion** : e-mail + mot de passe, puis code à 6 chiffres.
 3. **Tableau de bord** : solde Wallet, solde d'ouverture, revenus pro / salaire / autres,
    dépenses pro / retraits / autres, bénéfice du business, comparaison avec la période précédente,

@@ -30,7 +30,8 @@ npm run db:migrate
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000 : la première visite lance la configuration du compte.
+Créer le compte (il n'y a pas d'inscription sur le site) : `npx tsx scripts/creer-compte.mts --env .env`,
+puis ouvrir http://localhost:3000, se connecter et saisir le solde d'ouverture.
 
 ## Tests
 
