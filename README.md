@@ -45,22 +45,10 @@ critères de recette du lot 1, annulations, corrections, sécurité des sessions
 `npx tsx scripts/dev-totp.mts` affiche le code Google Authenticator du compte de la base **locale**
 (outil de test, refuse toute base distante).
 
-## Mise en production (Vercel + Neon)
+## Mise en ligne (Vercel + Neon)
 
-1. Créer un projet sur Neon (offre gratuite) et copier l'URL de connexion (`?sslmode=require`).
-2. Sur Vercel, importer le projet et définir les variables d'environnement :
-   - `DATABASE_URL` : URL Neon
-   - `SETUP_TOKEN` : une longue valeur aléatoire, exigée pour créer le compte propriétaire
-   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` : clés des notifications push
-     (générer une paire : `node -e "import('web-push').then(w=>console.log(w.generateVAPIDKeys()))"`,
-     `VAPID_SUBJECT` = `mailto:` suivi de votre adresse)
-   - `CRON_SECRET` : une longue valeur aléatoire ; Vercel l'utilise pour appeler la tâche quotidienne
-     déclarée dans `vercel.json` (8 h au Cameroun : bilan du mois, alertes, notifications push)
-3. Appliquer les migrations : `DATABASE_URL=<url neon> npm run db:deploy`
-   (à refaire après chaque mise à jour qui ajoute une migration).
-4. Ouvrir le site, créer le compte avec le jeton, scanner le QR code, noter les codes de secours.
-5. Sur le téléphone : ouvrir le site, l'ajouter à l'écran d'accueil (sur iPhone : Partager → « Sur
-   l'écran d'accueil »), l'ouvrir depuis l'icône, puis Paramètres → « Activer les notifications ».
+Guide pas à pas : [docs/mise-en-ligne.md](docs/mise-en-ligne.md). Les migrations sont appliquées
+automatiquement à chaque déploiement Vercel (script `vercel-build`), dans la région Francfort.
 
 ## Développement
 
