@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
   // Application financière : chaque page affiche des données fraîches, pas de mise en cache de pages.
   cacheComponents: false,
   poweredByHeader: false,
+  // Masque le badge « N » de Next.js en développement (il gênait la barre du bas sur téléphone).
+  devIndicators: false,
+  // Développement uniquement : ouvrir l'app depuis un téléphone du même réseau Wi-Fi (http://192.168.x.x:3001).
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   turbopack: {
     rules: {
       "*.css": {

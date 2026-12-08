@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { loginPasswordAction, loginSecondFactorAction, logoutAction } from "@/app/actions/auth";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
+import { PasswordInput } from "@/components/password-input";
 
 export function PasswordForm() {
   const [state, action, pending] = useActionState(loginPasswordAction, undefined);
@@ -14,7 +15,7 @@ export function PasswordForm() {
       </div>
       <div>
         <label className="label" htmlFor="password">Mot de passe</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className="field" />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required className="field" />
       </div>
       <FormMessage state={state} />
       <SubmitButton pendingText="Vérification…">Se connecter</SubmitButton>

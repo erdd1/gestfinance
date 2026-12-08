@@ -6,6 +6,7 @@ import { confirmTotpSetupAction, setupAccountAction } from "@/app/actions/auth";
 import { setOpeningAction } from "@/app/actions/wallet";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { BackupCodesList } from "@/components/backup-codes";
+import { PasswordInput } from "@/components/password-input";
 
 export function AccountStep({ resume, needsToken }: { resume: boolean; needsToken: boolean }) {
   const [state, action, pending] = useActionState(setupAccountAction, undefined);
@@ -29,10 +30,9 @@ export function AccountStep({ resume, needsToken }: { resume: boolean; needsToke
       </div>
       <div>
         <label className="label" htmlFor="password">Mot de passe</label>
-        <input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete={resume ? "current-password" : "new-password"}
           minLength={resume ? undefined : 12}
           required
@@ -43,7 +43,7 @@ export function AccountStep({ resume, needsToken }: { resume: boolean; needsToke
       {!resume && (
         <div>
           <label className="label" htmlFor="confirm">Confirmer le mot de passe</label>
-          <input id="confirm" name="confirm" type="password" autoComplete="new-password" required className="field" />
+          <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required className="field" />
         </div>
       )}
       <FormMessage state={state} />

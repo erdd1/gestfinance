@@ -14,12 +14,54 @@ const TOP_LINKS: { href: string; label: string; also?: string[] }[] = [
   { href: "/menu", label: "Plus", also: ["/catalogue", "/categories", "/parametres", "/relances", "/retours", "/bilans"] },
 ];
 
+/** Icônes dessinées (24 × 24, trait), identiques sur tous les téléphones. */
+const ICONS: Record<string, React.ReactNode> = {
+  home: (
+    <>
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+    </>
+  ),
+  orders: (
+    <>
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <path d="M9 4V3h6v1" />
+      <path d="M9 10h6M9 14h6M9 18h4" />
+    </>
+  ),
+  operations: (
+    <>
+      <path d="M7 20V5M3.5 8.5 7 5l3.5 3.5" />
+      <path d="M17 4v15M13.5 15.5 17 19l3.5-3.5" />
+    </>
+  ),
+  caisses: (
+    <>
+      <rect x="3" y="8" width="18" height="12" rx="2.5" />
+      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
+      <circle cx="12" cy="14" r="2" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+    </>
+  ),
+};
+
 const BOTTOM_LINKS = [
-  { href: "/", label: "Accueil", icon: "◧" },
-  { href: "/commandes", label: "Commandes", icon: "☰" },
-  { href: "/operations", label: "Opérations", icon: "⇅" },
-  { href: "/caisses", label: "Caisses", icon: "✉", also: ["/repartition"] },
-  { href: "/menu", label: "Plus", icon: "⋯", also: ["/clients", "/budgets", "/objectifs", "/catalogue", "/categories", "/parametres", "/relances", "/retours", "/bilans"] },
+  { href: "/", label: "Accueil", icon: "home" },
+  { href: "/commandes", label: "Commandes", icon: "orders" },
+  { href: "/operations", label: "Opérations", icon: "operations" },
+  { href: "/caisses", label: "Caisses", icon: "caisses", also: ["/repartition"] },
+  {
+    href: "/menu",
+    label: "Plus",
+    icon: "more",
+    also: ["/clients", "/budgets", "/objectifs", "/catalogue", "/categories", "/parametres", "/relances", "/retours", "/bilans", "/notifications"],
+  },
 ];
 
 export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
@@ -48,19 +90,38 @@ export function NavLinks({ variant }: { variant: "top" | "bottom" }) {
   }
 
   return (
-    <ul className="grid grid-cols-5">
-      {BOTTOM_LINKS.map((l) => (
-        <li key={l.href}>
-          <Link
-            href={l.href}
-            aria-current={isActive(l.href, l.also) ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 py-2 text-xs ${isActive(l.href, l.also) ? "text-brand" : "text-muted"}`}
-          >
-            <span aria-hidden className="text-lg leading-none">{l.icon}</span>
-            {l.label}
-          </Link>
-        </li>
-      ))}
+    <ul className="grid grid-cols-5 pt-1">
+      {BOTTOM_LINKS.map((l) => {
+        const active = isActive(l.href, l.also);
+        return (
+          <li key={l.href} className="min-w-0">
+            <Link
+              href={l.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-[3.25rem] min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-medium leading-tight tracking-tight ${
+                active ? "text-brand" : "text-muted"
+              }`}
+            >
+              <span className={`flex h-7 w-12 items-center justify-center rounded-full transition ${active ? "bg-brand/15" : ""}`}>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="24"
+                  height="24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={active ? 2.2 : 1.8}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  {ICONS[l.icon]}
+                </svg>
+              </span>
+              <span className="max-w-full truncate whitespace-nowrap px-0.5">{l.label}</span>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
