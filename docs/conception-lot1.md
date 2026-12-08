@@ -68,7 +68,7 @@ Salaire (SALAIRE) ; Autre revenu ; Internet, Transport, Matériel, Publicité, S
 - Connexion en 2 temps : e-mail + mot de passe → code TOTP (ou code de secours).
 - Blocage 15 minutes après 5 échecs en 15 minutes (par e-mail et par adresse IP), journalisé.
 - Cookie de session `HttpOnly`, `SameSite=Lax`, `Secure` en production ; expiration après
-  inactivité (30 min par défaut, réglable) et durée maximale de 7 jours.
+  inactivité dans le navigateur (5 min par défaut, réglable) et durée maximale de 7 jours ; application installée sur l'écran d'accueil : pas d'expiration par inactivité (session glissante de 400 jours).
 - Server Actions : vérification d'origine par Next.js (protection CSRF) + contrôle de session
   côté serveur à chaque action ; validation des entrées par Zod.
 - En-têtes : CSP, `X-Frame-Options: DENY`, `noindex`.

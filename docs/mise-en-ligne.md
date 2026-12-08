@@ -43,7 +43,7 @@ Le site n'a **pas de formulaire d'inscription** : seulement la connexion. Le com
 une fois, dans le terminal, avec la base en ligne (`DATABASE_URL` de `.env.secrets-production`) :
 
 ```bash
-npx tsx scripts/creer-compte.mts --env .env.secrets-production
+NODE_NO_WARNINGS=1 npx tsx scripts/creer-compte.mts --env .env.secrets-production
 ```
 
 1. Taper `oui`, puis ton e-mail et ton mot de passe (12 caractères minimum, il ne s'affiche pas).

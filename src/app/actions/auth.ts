@@ -55,7 +55,8 @@ export async function loginSecondFactorAction(_prev: FormState, formData: FormDa
   }
 
   await prisma.session.delete({ where: { id: session.sessionId } });
-  await startSession(user.id, true);
+  // Application installée sur l'écran d'accueil : la session n'expire pas par inactivité.
+  await startSession(user.id, true, formData.get("installedApp") === "1");
   await logEvent(prisma, method === "backup" ? "BACKUP_CODE_USED" : "MFA_OK", { userId: user.id, email: user.email, ip });
   redirect("/");
 }

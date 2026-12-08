@@ -35,7 +35,7 @@ export function IdleForm({ minutes }: { minutes: number }) {
   return (
     <ActionForm action={action} pending={pending} className="flex flex-wrap items-end gap-3">
       <div>
-        <label className="label" htmlFor="minutes">Déconnexion après inactivité (minutes)</label>
+        <label className="label" htmlFor="minutes">Déconnexion après inactivité dans le navigateur (minutes)</label>
         <input id="minutes" name="minutes" type="number" min={5} max={240} required defaultValue={minutes} className="field w-32" />
       </div>
       <SubmitButton className="btn-secondary">Enregistrer</SubmitButton>

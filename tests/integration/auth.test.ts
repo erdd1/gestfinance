@@ -101,12 +101,35 @@ describe("sessions", () => {
   it("expire après le délai d'inactivité et est supprimée", async () => {
     const start = new Date("2026-12-07T10:00:00Z");
     const { token } = await createSession(prisma, user.id, true, start);
-    expect((await checkSession(prisma, token, new Date("2026-12-07T10:20:00Z"))).status).toBe("active");
-    // Activité à 10h20 → encore active à 10h45 (25 min d'inactivité < 30).
-    expect((await checkSession(prisma, token, new Date("2026-12-07T10:45:00Z"))).status).toBe("active");
-    // 31 min sans activité → expirée.
-    expect((await checkSession(prisma, token, new Date("2026-12-07T11:16:00Z"))).status).toBe("none");
+    // Navigateur : 5 minutes d'inactivité par défaut.
+    expect((await checkSession(prisma, token, new Date("2026-12-07T10:04:00Z"))).status).toBe("active");
+    // Activité à 10h04 → encore active à 10h08 (4 min d'inactivité < 5).
+    expect((await checkSession(prisma, token, new Date("2026-12-07T10:08:00Z"))).status).toBe("active");
+    // 6 min sans activité → expirée.
+    expect((await checkSession(prisma, token, new Date("2026-12-07T10:14:00Z"))).status).toBe("none");
     expect(await prisma.session.count({ where: { userId: user.id } })).toBe(0);
+  });
+
+  it("application installée : pas d'expiration par inactivité, l'expiration recule à chaque utilisation", async () => {
+    const start = new Date("2026-12-07T10:00:00Z");
+    const { token, expiresAt } = await createSession(prisma, user.id, true, start, true);
+    expect(expiresAt.getTime() - start.getTime()).toBe(400 * 24 * 3600_000);
+    // 3 jours sans ouvrir l'application : toujours connecté.
+    const later = new Date("2026-12-10T10:00:00Z");
+    const s = await checkSession(prisma, token, later);
+    expect(s.status).toBe("active");
+    expect(s.status === "active" && s.installedApp).toBe(true);
+    const row = await prisma.session.findFirstOrThrow({ where: { userId: user.id } });
+    expect(row.expiresAt.getTime()).toBe(later.getTime() + 400 * 24 * 3600_000);
+    // 300 jours sans l'ouvrir : toujours connecté (la limite part de la dernière utilisation).
+    expect((await checkSession(prisma, token, new Date("2027-10-06T10:00:00Z"))).status).toBe("active");
+  });
+
+  it("navigateur : le délai d'inactivité s'applique même si l'application installée est demandée avant le second facteur", async () => {
+    const { token } = await createSession(prisma, user.id, false, new Date("2026-12-07T10:00:00Z"), true);
+    const row = await prisma.session.findFirstOrThrow({ where: { userId: user.id } });
+    expect(row.installedApp).toBe(false);
+    expect((await checkSession(prisma, token, new Date("2026-12-07T10:05:00Z"))).status).toBe("pending");
   });
 
   it("une session en attente expire après 10 minutes", async () => {

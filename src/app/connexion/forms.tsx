@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { loginPasswordAction, loginSecondFactorAction, logoutAction } from "@/app/actions/auth";
 import { ActionForm, FormMessage, SubmitButton } from "@/components/form";
 import { PasswordInput } from "@/components/password-input";
@@ -26,9 +26,11 @@ export function PasswordForm() {
 export function SecondFactorForm() {
   const [state, action, pending] = useActionState(loginSecondFactorAction, undefined);
   const [backup, setBackup] = useState(false);
+  const installedApp = useInstalledApp();
   return (
     <div className="space-y-4">
       <ActionForm action={action} pending={pending} className="space-y-4">
+        <input type="hidden" name="installedApp" value={installedApp ? "1" : "0"} />
         {backup ? (
           <div>
             <label className="label" htmlFor="code">Code de secours</label>
@@ -64,4 +66,17 @@ export function SecondFactorForm() {
       </div>
     </div>
   );
+}
+
+/** Vrai quand la page est ouverte depuis l'icône de l'écran d'accueil (application installée), pas dans le navigateur. */
+function useInstalledApp() {
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lecture unique de l'environnement du navigateur
+    setInstalled(standalone);
+  }, []);
+  return installed;
 }

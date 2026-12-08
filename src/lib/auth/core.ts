@@ -13,6 +13,8 @@ export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCK_WINDOW_MS = 15 * 60_000;
 export const PENDING_MFA_MS = 10 * 60_000;
 export const SESSION_MAX_MS = 7 * 24 * 60 * 60_000;
+/** Application installée sur l'écran d'accueil : session glissante de 400 jours (maximum accepté par les navigateurs pour un cookie). */
+export const APP_SESSION_MS = 400 * 24 * 60 * 60_000;
 export const BACKUP_CODE_COUNT = 10;
 
 export async function hashPassword(password: string): Promise<string> {
@@ -67,11 +69,12 @@ export function newSessionToken(): string {
   return randomBytes(32).toString("base64url");
 }
 
-export async function createSession(db: Db, userId: string, mfaVerified: boolean, now = new Date()) {
+export async function createSession(db: Db, userId: string, mfaVerified: boolean, now = new Date(), installedApp = false) {
   const token = newSessionToken();
-  const expiresAt = new Date(now.getTime() + (mfaVerified ? SESSION_MAX_MS : PENDING_MFA_MS));
+  const app = mfaVerified && installedApp;
+  const expiresAt = new Date(now.getTime() + (!mfaVerified ? PENDING_MFA_MS : app ? APP_SESSION_MS : SESSION_MAX_MS));
   await db.session.create({
-    data: { userId, tokenHash: sha256(token), mfaVerified, expiresAt, lastSeenAt: now, createdAt: now },
+    data: { userId, tokenHash: sha256(token), mfaVerified, installedApp: app, expiresAt, lastSeenAt: now, createdAt: now },
   });
   return { token, expiresAt };
 }
@@ -79,11 +82,12 @@ export async function createSession(db: Db, userId: string, mfaVerified: boolean
 export type SessionCheck =
   | { status: "none" }
   | { status: "pending"; sessionId: string; userId: string }
-  | { status: "active"; sessionId: string; userId: string; email: string };
+  | { status: "active"; sessionId: string; userId: string; email: string; installedApp: boolean };
 
 /**
  * Valide un jeton : existe, non expiré, et actif depuis moins du délai d'inactivité.
  * Prolonge la dernière activité (au plus une écriture par minute).
+ * Application installée : pas de délai d'inactivité, et l'expiration recule à chaque utilisation.
  */
 export async function checkSession(db: Db, token: string | undefined, now = new Date()): Promise<SessionCheck> {
   if (!token) return { status: "none" };
@@ -93,16 +97,20 @@ export async function checkSession(db: Db, token: string | undefined, now = new 
   });
   if (!session) return { status: "none" };
   const idleMs = session.user.sessionIdleMinutes * 60_000;
-  const expired = session.expiresAt <= now || (session.mfaVerified && now.getTime() - session.lastSeenAt.getTime() > idleMs);
+  const idle = session.mfaVerified && !session.installedApp && now.getTime() - session.lastSeenAt.getTime() > idleMs;
+  const expired = session.expiresAt <= now || idle;
   if (expired) {
     await db.session.delete({ where: { id: session.id } }).catch(() => {});
     return { status: "none" };
   }
   if (!session.mfaVerified) return { status: "pending", sessionId: session.id, userId: session.userId };
   if (now.getTime() - session.lastSeenAt.getTime() > 60_000) {
-    await db.session.update({ where: { id: session.id }, data: { lastSeenAt: now } });
+    await db.session.update({
+      where: { id: session.id },
+      data: { lastSeenAt: now, ...(session.installedApp ? { expiresAt: new Date(now.getTime() + APP_SESSION_MS) } : {}) },
+    });
   }
-  return { status: "active", sessionId: session.id, userId: session.userId, email: session.user.email };
+  return { status: "active", sessionId: session.id, userId: session.userId, email: session.user.email, installedApp: session.installedApp };
 }
 
 // ---------- Codes de secours ----------

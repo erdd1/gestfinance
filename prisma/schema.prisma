@@ -14,7 +14,7 @@ model User {
   totpSecret         String
   totpEnabled        Boolean  @default(false)
   totpLastStep       Int      @default(0)
-  sessionIdleMinutes Int      @default(30)
+  sessionIdleMinutes Int      @default(5)
   /// Calendrier de relance par défaut après une prestation (jours après la livraison).
   followUpDays       Int[]    @default([2, 7, 30, 60])
   lastAlertSyncAt    DateTime?
@@ -56,6 +56,8 @@ model Session {
   userId      String
   tokenHash   String   @unique
   mfaVerified Boolean  @default(false)
+  /// Ouverte depuis l'application installée sur l'écran d'accueil : pas d'expiration par inactivité.
+  installedApp Boolean @default(false)
   createdAt   DateTime @default(now())
   lastSeenAt  DateTime @default(now())
   expiresAt   DateTime

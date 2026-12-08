@@ -31,13 +31,15 @@ rlOut._writeToOutput = (s: string) => {
 };
 function ask(question: string, hidden = false): Promise<string> {
   return new Promise((resolve) => {
-    process.stdout.write(question);
-    muted = hidden;
-    rl.question("", (answer) => {
+    // La question est écrite par readline lui-même (sinon il l'efface en redessinant la ligne),
+    // puis la saisie est masquée si besoin.
+    muted = false;
+    rl.question(question, (answer) => {
       if (hidden) process.stdout.write("\n");
       muted = false;
       resolve(answer.trim());
     });
+    muted = hidden;
   });
 }
 
@@ -72,7 +74,8 @@ try {
 }
 
 const secret = generateTotpSecret();
-const uri = otpauthUri(secret, email.trim().toLowerCase());
+// Nom distinct dans Google Authenticator pour ne pas confondre avec un compte de test local.
+const uri = otpauthUri(secret, email.trim().toLowerCase(), online ? "CyFinances" : "CyFinances local");
 console.log("\nScannez ce QR code avec Google Authenticator (bouton + → Scanner un code QR) :\n");
 console.log(await QRCode.toString(uri, { type: "terminal", small: true }));
 console.log(`Si le scan ne marche pas, saisissez cette clé à la main : ${secret.replace(/(.{4})/g, "$1 ").trim()}\n`);
