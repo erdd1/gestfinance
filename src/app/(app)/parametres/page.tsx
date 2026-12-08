@@ -7,6 +7,7 @@ import { BackupCodesForm, IdleForm, OpeningForm } from "./forms";
 import { PushSettings } from "@/components/push-settings";
 import { FollowUpDaysForm } from "@/components/follow-up-days-form";
 import { pushConfig } from "@/lib/pilotage/alerts";
+import { appVersion } from "@/lib/version";
 
 const EVENT_LABELS: Record<string, string> = {
   SETUP_STARTED: "Création du compte",
@@ -96,6 +97,9 @@ export default async function ParametresPage() {
           ))}
         </ul>
       </section>
+      <p className="text-center text-xs text-muted" data-testid="app-version">
+        CyFinances · version {appVersion().commit}
+      </p>
     </div>
   );
 }
